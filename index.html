@@ -9,7 +9,17 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<style>:root{color-scheme:light;box-sizing:border-box}body{margin:0;padding:0;background:#f6f5ec}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{color-scheme:light;box-sizing:border-box}body{margin:0;padding:0;background:#f6f5ec}img{max-width:100%}[hidden]{display:none!important}.tkbar{display:flex;height:24px;border-radius:8px;overflow:hidden;margin:4px 0 14px;border:1px solid rgba(0,0,0,.12)}
+.tkbar span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;white-space:nowrap;overflow:hidden}
+.tkdue{margin:6px 0 0;padding-left:18px}.tkdue li{margin:3px 0}
+.tkover{color:#b3261e;font-weight:600}
+.tkmuted{color:#666;font-size:13px;margin:8px 0 0}
+.tkfil{margin:10px 0}.tkfil select{min-width:150px}
+.tkform textarea,.tkform input,.tkform select{width:100%;box-sizing:border-box}
+.tkfld{display:block;margin:8px 0}.tkfld span{display:block;font-size:13px;color:#555;margin-bottom:3px}
+.tkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+select.tkst.s0,select.tkst.s1{color:#b3261e}select.tkst.s2{color:#b26a00}select.tkst.s3{color:#2e7d32}
+</style>
 <script src="config.js"></script>
 <script src="store.js"></script>
 </head><body>
@@ -645,7 +655,7 @@ const REC = {
     cols:[['date','Date',function(r){return fmtD(r.date);}],['name','Name'],['dept','Department'],['injury','Injury'],['outcome','After treatment',function(r){return faPill(r);}]]}
 };
 const RECORD_ORDER = ['trainings','drills','certs','ext','ppe','visitors','incidents','firstaid'];
-const COLS = ['obs','walks','zs','comp','tcal','audits'].concat(Object.keys(REC));
+const COLS = ['obs','walks','zs','comp','tcal','audits','tasks'].concat(Object.keys(REC));
 const ZS_CRIT = [
   ['Sort','No unwanted items, tools or material in the zone'],
   ['Sort','Scrap and rejects kept only in the marked bin'],
@@ -810,7 +820,7 @@ setInterval(flushQueue,30000);
 /* ---------- rendering ---------- */
 let raf=0;
 function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(paint);}
-function softRender(){if(S.form||(S.dirtyView&&S.dirtyView===S.view)){S.pending=true;return;}render();}
+function softRender(){if(S.form||S.tkEdit||(S.dirtyView&&S.dirtyView===S.view)){S.pending=true;return;}render();}
 function paint(){
   const app=document.getElementById('app');
   const r=myRole().role;
@@ -828,6 +838,7 @@ function section(){const v=S.view;if(v==='obs'||v==='obsDetail')return 'obs';if(
 function side(){
   const s=section();let x='<nav class="side" aria-label="Main menu"><div class="brandblock"><b>'+h(S.settings.company)+'</b><span>OHSE · Safety Tracker</span></div>';
   x+=navItem('home','Home','home',s==='home');
+  if(isAdmin())x+=navItem('tasks','My tasks','audit',s==='tasks');
   if(can('obs'))x+=navItem('obs','Observations','obs',s==='obs');
   if(can('write'))x+=navItem('permits','Permits','permits',s==='permits');
   if(can('reports'))x+=navItem('reports','Reports','reports',s==='reports');
@@ -901,12 +912,14 @@ function viewHtml(v){
     case 'audits':return vAudits();
     case 'auditForm':return vAuditForm();
     case 'repAudit':return vRepAudit();
+    case 'tasks':return vTasks();
     case 'settings':return vSettings();
     case 'more':return vMore();
   }
   return vHome();
 }
 function viewAllowed(v){
+  if(v==='tasks')return isAdmin();
   if(v==='emergency')return true;
   if(v==='capture')return can('capture');
   if(v==='obs'||v==='obsDetail')return can('obs');
@@ -2999,11 +3012,73 @@ async function auditClick(t){
   return false;
 }
 
+/* ---------- My tasks (admin only) - OHSE master tracker ---------- */
+const TK_ST=['New','Open','Waiting reply','Done'];
+function tkRows(){return (S.data.tasks||[]).slice();}
+function tkNextId(){let m=0;tkRows().forEach(function(r){const n=parseInt(String(r.id).replace(/\D/g,''),10);if(n>m)m=n;});return 'T'+String(m+1).padStart(3,'0');}
+function tkDue(r){return r.status!=='Done'&&r.due&&r.due<=addDays(today(),7);}
+function vTasks(){
+  S.tk=S.tk||{unit:'',status:'!Done'};
+  const rows=tkRows();const n=function(s){return rows.filter(function(r){return r.status===s;}).length;};
+  const open=n('Open')+n('New'),wait=n('Waiting reply'),done=n('Done');
+  let x=head('My tasks','Master tracker · all units · only the admin sees this page','<button type="button" class="btn primary" data-act="tknew">'+ic('plus',18)+'Add task</button>');
+  x+='<div class="content">'+banners();
+  if(S.tkEdit)x+=tkForm();
+  x+='<section class="tiles" aria-label="Task numbers">';
+  x+='<button type="button" class="tile'+(open?' bad':'')+'" data-act="tkf" data-k="status" data-v="Open"><div class="l">Open (incl. new)</div><div class="n">'+open+'</div></button>';
+  x+='<button type="button" class="tile'+(wait?' warn':'')+'" data-act="tkf" data-k="status" data-v="Waiting reply"><div class="l">Waiting reply</div><div class="n">'+wait+'</div></button>';
+  x+='<button type="button" class="tile" data-act="tkf" data-k="status" data-v="Done"><div class="l">Done</div><div class="n">'+done+'</div></button>';
+  x+='<button type="button" class="tile" data-act="tkf" data-k="status" data-v="!Done"><div class="l">Balance</div><div class="n">'+(open+wait)+'</div></button>';
+  x+='</section>';
+  const tot=(open+wait+done)||1;
+  x+='<div class="tkbar" role="img" aria-label="Tasks by status: '+open+' open, '+wait+' waiting, '+done+' done">'+[['Open',open,'#b3261e'],['Waiting',wait,'#b26a00'],['Done',done,'#2e7d32']].map(function(p){return p[1]?'<span style="width:'+(100*p[1]/tot)+'%;background:'+p[2]+'">'+p[0]+' '+p[1]+'</span>':'';}).join('')+'</div>';
+  const due=rows.filter(tkDue).sort(function(a,b){return String(a.due).localeCompare(String(b.due));});
+  x+='<div class="panel"><div class="body"><b>Due in 7 days or overdue</b>'+(due.length?'<ul class="tkdue">'+due.map(function(r){return '<li><span class="'+(r.due<today()?'tkover':'')+'">'+fmtD(r.due)+'</span> · '+h(r.id)+' · '+h(r.item)+(r.owner?' <small>('+h(r.owner)+')</small>':'')+'</li>';}).join('')+'</ul>':'<p class="tkmuted">Nothing due in the next 7 days.</p>')+'</div></div>';
+  if(!rows.length)return x+'<div class="panel"><div class="empty">No tasks yet. Use Add task.</div></div></div>';
+  const units=Array.from(new Set(rows.map(function(r){return r.unit;}).filter(Boolean))).sort();
+  const f=S.tk;
+  x+='<div class="btnrow tkfil"><select data-tkf="unit" aria-label="Unit"><option value="">All units</option>'+units.map(function(u){return '<option'+(f.unit===u?' selected':'')+'>'+h(u)+'</option>';}).join('')+'</select><select data-tkf="status" aria-label="Status">'+[['','All statuses'],['!Done','Not done']].concat(TK_ST.map(function(s){return [s,s];})).map(function(o){return '<option value="'+h(o[0])+'"'+(f.status===o[0]?' selected':'')+'>'+h(o[1])+'</option>';}).join('')+'</select></div>';
+  const ord={'New':0,'Open':1,'Waiting reply':2,'Done':3};
+  const shown=rows.filter(function(r){return (!f.unit||r.unit===f.unit)&&(!f.status||(f.status==='!Done'?r.status!=='Done':r.status===f.status));}).sort(function(a,b){return ((ord[a.status]||0)-(ord[b.status]||0))||String(a.due||'9').localeCompare(String(b.due||'9'))||String(a.id).localeCompare(String(b.id));});
+  x+='<div class="panel"><div class="tablewrap"><table class="list"><thead><tr><th>ID</th><th>Task</th><th>Unit</th><th>Owner</th><th>Status</th><th>Due</th><th>Next step</th><th><span class="hidden-sr">Edit</span></th></tr></thead><tbody>'+shown.map(function(r){
+    return '<tr><td class="num">'+h(r.id)+'</td><td>'+h(r.item)+'</td><td>'+h(r.unit||'')+'</td><td>'+h(r.owner||'')+'</td><td><select class="tkst s'+(ord[r.status]||0)+'" data-tkstatus="'+h(r.id)+'" aria-label="Status of '+h(r.id)+'">'+TK_ST.map(function(s){return '<option'+(r.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></td><td class="num" style="white-space:nowrap"><span class="'+(r.status!=='Done'&&r.due&&r.due<today()?'tkover':'')+'">'+(r.due?fmtD(r.due):'')+'</span></td><td>'+h(r.next||'')+'</td><td><button type="button" class="btn small" data-act="tkedit" data-id="'+h(r.id)+'">Edit</button></td></tr>';
+  }).join('')+'</tbody></table></div></div>';
+  return x+'<p class="tkmuted">'+shown.length+' of '+rows.length+' tasks shown. The 9 AM daily status adds new items and closes finished ones.</p></div>';
+}
+function tkForm(){
+  const d=S.tkEdit.draft;
+  const fld=function(l,inner){return '<label class="tkfld"><span>'+h(l)+'</span>'+inner+'</label>';};
+  const inp=function(k,type){return '<input type="'+(type||'text')+'" data-tkd="'+k+'" value="'+h(d[k]||'')+'">';};
+  let x='<div class="panel tkform"><div class="body"><b>'+(S.tkEdit.isNew?'New task':'Edit '+h(S.tkEdit.id))+'</b>';
+  x+=fld('Task *','<textarea data-tkd="item" rows="2">'+h(d.item||'')+'</textarea>');
+  x+='<div class="tkgrid">'+fld('Unit',inp('unit'))+fld('Topic',inp('topic'))+fld('Owner',inp('owner'))+fld('Status','<select data-tkd="status">'+TK_ST.map(function(s){return '<option'+(d.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>')+fld('Due date',inp('due','date'))+'</div>';
+  x+=fld('Next step',inp('next'));
+  x+='<div class="btnrow" style="justify-content:flex-end"><button type="button" class="btn" data-act="tkcancel">Cancel</button><button type="button" class="btn primary" data-act="tksave">Save</button></div></div></div>';
+  return x;
+}
+function tkRead(){if(!S.tkEdit)return;document.querySelectorAll('[data-tkd]').forEach(function(el){S.tkEdit.draft[el.dataset.tkd]=el.value;});}
+async function tkSave(){
+  tkRead();const e=S.tkEdit;if(!e)return;const d=e.draft;
+  if(!String(d.item||'').trim()){toast('Fill in: Task');return;}
+  const id=e.isNew?tkNextId():e.id;const old=(S.data.tasks||[]).find(function(r){return r.id===id;})||{};
+  const body=Object.assign({},stripId(old),{item:String(d.item).trim(),unit:d.unit||'',topic:d.topic||'',owner:d.owner||'',status:d.status||'New',due:d.due||'',next:d.next||'',lastUpdate:today()});
+  if(!body.added)body.added=today();if(!body.createdAt)body.createdAt=new Date().toISOString();
+  S.tkEdit=null;S.pending=false;
+  try{await writeDoc('tasks',id,body);toast('Task '+id+' saved.');}catch(err){toast('Could not save the task.');}
+  render();
+}
+async function tkSetStatus(id,st){
+  const r=(S.data.tasks||[]).find(function(x){return x.id===id;});if(!r)return;
+  const body=Object.assign({},stripId(r),{status:st,lastUpdate:today()});
+  try{await writeDoc('tasks',id,body);toast(id+' → '+st);}catch(err){toast('Could not update the task.');}
+}
+
 /* ---------- More (phone) ---------- */
 function vMore(){
   let x=head('More',(S.myName||'')+' · '+ROLE_LABEL[myRole().role],'<button type="button" class="btn small" data-act="rename">Change name</button>');
   x+='<div class="content">'+banners()+'<div class="morelist">';
   const t=function(go,col,icon,label,sub){return '<button type="button" class="mtile" data-go="'+go+'"'+(col?' data-col="'+col+'"':'')+'><span class="ic">'+ic(icon)+'</span><b>'+h(label)+'</b><small>'+h(sub)+'</small></button>';};
+  if(isAdmin())x+=t('tasks','','audit','My tasks','Master tracker - open, waiting, done');
   x+=t('emergency','','phone','Emergency','Numbers and escape route plan');
   if(can('obs'))x+=t('obs','','obs','Observations','Open, overdue, closed');
   if(can('write')){x+=t('permits','','permits','Permits','Hot work, LOTO, height');x+=t('records','','records','Records','Training, drills, certificates, extinguishers, PPE and more');}
@@ -3161,6 +3236,11 @@ document.addEventListener('click',async function(e){
   }
   const a=t.dataset.act;
   if(a==='savename')return saveMyName();
+  if(a==='tknew'){S.tkEdit={isNew:true,draft:{status:'New'}};render();window.scrollTo(0,0);return;}
+  if(a==='tkedit'){const tr0=(S.data.tasks||[]).find(function(x){return x.id===t.dataset.id;});if(tr0){S.tkEdit={id:tr0.id,draft:Object.assign({},tr0)};render();window.scrollTo(0,0);}return;}
+  if(a==='tkcancel'){S.tkEdit=null;if(S.pending){S.pending=false;}render();return;}
+  if(a==='tksave')return tkSave();
+  if(a==='tkf'){S.tk=S.tk||{};S.tk[t.dataset.k]=t.dataset.v;render();return;}
   if(a==='rename'){S.renaming=true;S.askNameDraft=S.myName||'';render();return;}
   if(a==='navback'){if(S.form&&S.form.kind==='capture'&&S.form.markIdx!=null){S.form.markIdx=null;S.form.markDraft=null;render();return;}if(S.lb){S.lb=null;render();return;}return navBack();}
   if(a==='capsave')return saveCapture();
@@ -3215,6 +3295,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Enter'){const tr=e.t
 document.addEventListener('change',async function(e){
   const el=e.target;
   if(obsChange(el))return;
+  if(el.dataset&&el.dataset.tkd){if(S.tkEdit)S.tkEdit.draft[el.dataset.tkd]=el.value;return;}
+  if(el.dataset&&el.dataset.tkf){S.tk=S.tk||{};S.tk[el.dataset.tkf]=el.value;render();return;}
+  if(el.dataset&&el.dataset.tkstatus){tkSetStatus(el.dataset.tkstatus,el.value);return;}
   if(el.id==='capnative'){const f0=el.files&&el.files[0];if(f0)onCapFile(f0);return;}
   if(el.id==='afternative'){const f1=el.files&&el.files[0];if(f1)onAfterFile(f1,el.dataset.id);return;}
   if(el.id==='capphoto'||el.id==='capgallery'){const file=el.files&&el.files[0];if(file)onCapFile(file);return;}
