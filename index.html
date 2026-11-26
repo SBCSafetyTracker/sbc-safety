@@ -578,7 +578,8 @@ const REC = {
   ext:{label:'Fire extinguishers', one:'Fire extinguisher', code:'FE', report:'MONTHLY FIRE EXTINGUISHER INSPECTION', icon:'ext', sub:'Register and monthly check', register:1,
     fields:[
       {k:'photos',t:'photos',l:'Photo of the extinguisher and its label',wide:1},
-      {k:'tag',t:'text',l:'ID / tag no.',req:1,ph:'e.g. FE-01'},
+      {k:'sbcId',t:'text',l:'SBC ID (sticker / QR)',ph:'e.g. U4/5-FE-012'},
+      {k:'tag',t:'text',l:'Maker serial / old tag no.',req:1,ph:'e.g. 44760'},
       {k:'location',t:'text',l:'Location',req:1,ph:'e.g. PDC near furnace 2'},
       {k:'dept',t:'dept',l:'Department'},
       {k:'type',t:'select',l:'Type',o:['ABC (DCP)','CO2','Foam','D-class (metal fire)','Water','Clean agent','K-type (kitchen)']},
@@ -2167,6 +2168,7 @@ async function extClick(t){
     case 'visout':visOut(t.dataset.id);return true;
     case 'extcheck':S.extCheck=t.dataset.id;render();return true;
     case 'extcheckcancel':S.extCheck=null;render();return true;
+    case 'extall':S.extOnly=null;S.extCheck=null;render();return true;
     case 'extchecksave':extCheckSave(t.dataset.id);return true;
     case 'extallok':S.extAllOk=(S.extLocs||[])[+t.dataset.i]||null;render();return true;
     case 'extallokno':S.extAllOk=null;render();return true;
@@ -2189,6 +2191,18 @@ function extCond(r){
   return r.condition||'';
 }
 function extCondPill(r){const c=extCond(r);return c==='Needs attention'?'<span class="pill bad">Needs attention</span>':c==='OK'?'<span class="pill ok">OK</span>':'<span class="pill plain">Not checked</span>';}
+/* SBC sticker IDs (ID list v3, 26-11-2026) for records that do not have sbcId saved yet; a check or edit saves it into the record */
+const FE_IDS={"fe_amc_01":"U4/5-FE-001","fe_amc_02":"U4/5-FE-002","fe_amc_03":"U4/5-FE-003","fe_amc_04":"U4/5-FE-004","fe_amc_05":"U4/5-FE-005","fe_amc_06":"U4/5-FE-006","fe_amc_07":"U4/5-FE-007","fe_amc_08":"U4/5-FE-008","fe_amc_09":"U4/5-FE-009","fe_amc_10":"U4/5-FE-010","fe_amc_11":"U4/5-FE-011","fe_amc_12":"U4/5-FE-012","fe_amc_13":"U4/5-FE-013","fe_amc_14":"U4/5-FE-014","fe_amc_15":"U4/5-FE-015","fe_amc_16":"U4/5-FE-016","fe_amc_17":"U4/5-FE-017","fe_amc_18":"U4/5-FE-018","fe_amc_19":"U4/5-FE-019","fe_amc_20":"U4/5-FE-020","fe_amc_21":"U4/5-FE-021","fe_amc_22":"U4/5-FE-022","fe_amc_23":"U4/5-FE-023","fe_amc_24":"U4/5-FE-024","fe_amc_25":"U4/5-FE-025","fe_amc_26":"U4/5-FE-026","fe_amc_27":"U4/5-FE-027","fe_amc_28":"U4/5-FE-028","fe_amc_29":"U4/5-FE-029","fe_amc_30":"U4/5-FE-030","fe_amc_31":"U4/5-FE-031","fe_amc_32":"U4/5-FE-032","fe_amc_33":"U4/5-FE-033","fe_amc_34":"U4/5-FE-034","fe_amc_35":"U4/5-FE-035","fe_amc_36":"U4/5-FE-036","fe_amc_37":"U4/5-FE-037","fe_amc_38":"U4/5-FE-038","fe_amc_39":"U4/5-FE-039","fe_amc_40":"U4/5-FE-040","fe_amc_41":"U4/5-FE-041","fe_amc_42":"U4/5-FE-042","fe_amc_43":"U4/5-FE-043","fe_amc_44":"U4/5-FE-044","fe_amc_45":"U4/5-FE-045","fe_amc_46":"U4/5-FE-046","fe_amc_47":"U4/5-FE-047","fe_amc_48":"U4/5-FE-048","fe_amc_49":"U4/5-FE-049","fe_amc_50":"U4/5-FE-050","fe_amc_51":"U4/5-FE-051","fe_amc_52":"U4/5-FE-052","fe_amc_53":"U4/5-FE-053","fe_amc_54":"U4/5-FE-054","fe_amc_55":"U4/5-FE-055","fe_amc_56":"U4/5-FE-056","fe_amc_57":"U4/5-FE-057","fe_amc_58":"U4/5-FE-058","fe_amc_59":"U4/5-FE-059","fe_amc_60":"U4/5-FE-060","fe_amc_61":"U4/5-FE-061","fe_amc_62":"U4/5-FE-062","fe_amc_63":"U4/5-FE-063","fe_amc_64":"U4/5-FE-064","fe_amc_65":"U4/5-FE-065","fe_amc_66":"U4/5-FE-066","fe_amc_67":"U4/5-FE-067","fe_amc_68":"U4/5-FE-068","fe_amc_69":"U4/5-FE-069","fe_amc_70":"U4/5-FE-070","fe_amc_71":"U4/5-FE-071","fe_amc_72":"U4/5-FE-072","fe_amc_73":"U4/5-FE-073","fe_amc_74":"U4/5-FE-074","fe_amc_75":"U4/5-FE-075","fe_amc_76":"U4/5-FE-076","fe_amc_77":"U4/5-FE-077","fe_amc_78":"U8-FE-001","fe_amc_79":"U8-FE-002","fe_amc_80":"U8-FE-003","fe_amc_81":"U8-FE-004","fe_amc_82":"U8-FE-005","fe_amc_83":"U8-FE-006","fe_amc_84":"U8-FE-007","fe_amc_85":"U8-FE-008","fe_amc_86":"U8-FE-009","fe_amc_87":"U8-FE-010","fe_amc_88":"U8-FE-011","fe_amc_89":"U8-FE-012","fe_amc_90":"U8-FE-013","fe_amc_91":"U8-FE-014","fe_amc_92":"U8-FE-015","fe_amc_93":"U8-FE-016","fe_amc_94":"U8-FE-017"};
+function extId(r){return (r&&(r.sbcId||FE_IDS[r.id]))||'';}
+/* QR sticker scan (?fe=<SBC ID>): open that extinguisher alone, with the monthly check form open */
+function extResolveScan(){
+  const v=S.feOpen;const all=S.data.ext||[];if(!v||!all.length)return;
+  S.feOpen=null;
+  const r=all.find(function(x){return extId(x)===v||x.id===v;});
+  if(!r){toast('Extinguisher '+v+' is not in the app yet.');return;}
+  if(r.unit&&allowedUnits().some(function(u){return u.id===r.unit;})){S.unit=r.unit;try{localStorage.setItem('sbc_unit',S.unit);}catch(e){}}
+  S.view='recList';S.arg={col:'ext'};S.extMode='cards';S.extOnly=r.id;S.extCheck=can('write')?r.id:null;
+}
 function extCheckedThisMonth(r){return String(r.checkedOn||'').slice(0,7)===today().slice(0,7);}
 function extDate(l,v,pill){return '<div><span>'+h(l)+'</span><b>'+(v?fmtD(v):'—')+'</b>'+(pill||'')+'</div>';}
 function extCard(r){
@@ -2196,7 +2210,7 @@ function extCard(r){
   const missing=EXT_CHECKS.filter(function(c){return (r.checks||[]).indexOf(c)<0;});
   let x='<article class="xcard'+(extCond(r)==='Needs attention'?' bad':'')+'">';
   x+='<button type="button" class="xph" data-go="recView" data-col="ext" data-id="'+h(r.id)+'" aria-label="Open '+h(r.tag||'extinguisher')+'">'+(ph?'<img src="'+photoUrl(ph)+'" alt="">':'<span class="noimg">'+ic('ext',34)+'<small>Add a photo</small></span>')+((r.photos||[]).length>1?'<span class="cnt">+'+((r.photos||[]).length-1)+'</span>':'')+'</button>';
-  x+='<div class="xbody"><div class="xtop"><div><b class="xid">'+h(r.tag||'—')+'</b><span class="xloc">'+h(r.location||'Location not set')+(r.dept?' · '+h(r.dept):'')+'</span></div>'+extCondPill(r)+'</div>';
+  x+='<div class="xbody"><div class="xtop"><div><b class="xid">'+h(extId(r)||r.tag||'—')+'</b><span class="xloc">'+h(r.location||'Location not set')+(r.dept?' · '+h(r.dept):'')+(extId(r)&&r.tag?' · serial '+h(r.tag):'')+'</span></div>'+extCondPill(r)+'</div>';
   x+='<div class="xtype">'+(r.type||r.capacity?'<span class="pill info">'+h([r.type,r.capacity].filter(Boolean).join(' · '))+'</span>':'<span class="pill plain">Type / capacity not set</span>')+'</div>';
   x+='<div class="xdates">'+extDate('Last refill',r.lastRefill)+extDate('Next refill due',r.refillDue,r.refillDue?duePill(r.refillDue):'')+extDate('Hydro test done',r.hptDate)+extDate('Next hydro test',r.hptDue,r.hptDue?duePill(r.hptDue):'')+'</div>';
   if(open){
@@ -2208,6 +2222,7 @@ function extCard(r){
   return x+'</div></article>';
 }
 function extList(rows){
+  if(S.extOnly)return '<div class="xgrid">'+rows.map(extCard).join('')+'</div>';
   const done=rows.filter(extCheckedThisMonth).length;const bad=rows.filter(function(r){return extCond(r)==='Needs attention';}).length;
   const due=rows.filter(function(r){const a=daysTo(r.refillDue),b=daysTo(r.hptDue);return (a!=null&&a<=30)||(b!=null&&b<=30);}).length;
   let x='<section class="tiles"><div class="tile" style="cursor:default"><div class="l">Extinguishers</div><div class="n">'+rows.length+'</div></div><div class="tile'+(done<rows.length?' warn':'')+'" style="cursor:default"><div class="l">Checked this month</div><div class="n">'+done+' / '+rows.length+'</div></div><div class="tile'+(bad?' bad':'')+'" style="cursor:default"><div class="l">Need attention</div><div class="n">'+bad+'</div></div><div class="tile'+(due?' warn':'')+'" style="cursor:default"><div class="l">Refill / hydro due in 30 days</div><div class="n">'+due+'</div></div></section>';
@@ -2244,7 +2259,7 @@ async function extAllOk(loc){
 async function extCheckSave(id){
   const r=(S.data.ext||[]).find(function(x){return x.id===id;});if(!r)return;
   const checks=Array.prototype.slice.call(document.querySelectorAll('input[name="xc"]:checked')).map(function(c){return c.value;});
-  const b=stripId(r);b.checks=checks;b.checkedOn=today();b.condition=checks.length>=EXT_CHECKS.length?'OK':'Needs attention';
+  const b=stripId(r);if(!b.sbcId&&FE_IDS[id])b.sbcId=FE_IDS[id];b.checks=checks;b.checkedOn=today();b.condition=checks.length>=EXT_CHECKS.length?'OK':'Needs attention';
   b.remarks=((document.getElementById('xremark')||{}).value||'').trim();
   b.log=Object.assign({},b.log||{});b.log[today().slice(0,7)]={date:today(),checks:checks,by:S.myName||S.uid||''};
   b.updatedAt=new Date().toISOString();
@@ -2468,11 +2483,13 @@ function vRecList(col){
   let mode=S.recMode||'details';
   if(col==='certs')mode=S.certView||'thumbs';
   if(col==='ppe'||col==='visitors'||col==='firstaid'){S.cardMode=S.cardMode||{};mode=S.cardMode[col]||'cards';}
-  if(col==='ext'){mode=S.extMode||'cards';rows.sort(extOrder);}
+  let scanBar='';
+  if(col==='ext'){mode=S.extMode||'cards';rows.sort(extOrder);
+    if(S.extOnly){const one=rows.filter(function(r){return r.id===S.extOnly;});if(one.length){rows=one;mode='cards';scanBar='<div class="panel" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>QR scanned: <b>'+h(extId(one[0])||one[0].tag||'')+'</b> – do the monthly check or open the photo to update it.</span><button type="button" class="btn small" data-act="extall">Show all extinguishers</button></div>';}else S.extOnly=null;}}
   let x=head(R.label,R.sub+' · '+unitName(),'<span class="desk-only">'+deskUnit()+'</span>'+(R.register?'<button type="button" class="btn" data-go="repRegister" data-col="'+col+'">Register / PDF</button>':'')+(col==='trainings'?'<button type="button" class="btn" data-go="tcal">Training calendar</button>':'')+(col==='certs'&&can('write')?'<button type="button" class="btn" data-act="compimport">'+ic('down',18)+'Import certificate PDFs</button>':'')+'<button type="button" class="btn primary" data-act="newrec" data-col="'+col+'">'+ic('plus',18)+'Add '+h(R.one.toLowerCase().replace('ppe','PPE'))+'</button>');
   x+='<div class="content">'+banners();
   if(!rows.length)return x+'<div class="panel"><div class="empty">No '+h(R.label.toLowerCase())+' yet for '+h(unitName())+'. Use Add '+h(R.one.toLowerCase().replace('ppe','PPE'))+' to create the first one.'+(col==='ppe'&&can('write')?' <button type="button" class="btn small" data-act="ppeseed" style="margin-left:6px">Add the standard PPE list</button>':'')+'</div></div></div>';
-  if(col==='ext'){x+='<div class="btnrow" style="justify-content:flex-end"><div class="seg" role="group" aria-label="View"><button type="button" data-act="extmode" data-m="cards" aria-pressed="'+(mode==='cards')+'">Cards</button><button type="button" data-act="extmode" data-m="details" aria-pressed="'+(mode==='details')+'">Table</button></div></div>';if(mode==='cards')return x+extList(rows)+'</div>';}
+  if(col==='ext'){x+='<div class="btnrow" style="justify-content:flex-end"><div class="seg" role="group" aria-label="View"><button type="button" data-act="extmode" data-m="cards" aria-pressed="'+(mode==='cards')+'">Cards</button><button type="button" data-act="extmode" data-m="details" aria-pressed="'+(mode==='details')+'">Table</button></div></div>';if(mode==='cards')return x+scanBar+extList(rows)+'</div>';}
   else if(col==='ppe'||col==='visitors'||col==='firstaid'){x+='<div class="btnrow" style="justify-content:'+(col==='ppe'?'space-between':'flex-end')+'">'+(col==='ppe'?'<button type="button" class="btn small" data-go="ppeLog">PPE issue log / register</button>':'')+'<div class="seg" role="group" aria-label="View"><button type="button" data-act="cardmode" data-col="'+col+'" data-m="cards" aria-pressed="'+(mode==='cards')+'">Cards</button><button type="button" data-act="cardmode" data-col="'+col+'" data-m="details" aria-pressed="'+(mode==='details')+'">Table</button></div></div>';if(mode==='cards')return x+(col==='ppe'?ppeList(rows):col==='visitors'?visList(rows):faList(rows))+'</div>';}
   else x+='<div class="btnrow" style="justify-content:flex-end">'+modeSelect(col==='certs'?'certview':'recmode',mode)+'</div>';
   /* certificates with a scan open straight in the viewer (one tap); Details there opens the record */
@@ -2502,7 +2519,7 @@ function newRec(col){
   if(col==='ppe'){draft.minLevel=10;draft.opening=0;draft.moves=[];}
   S.form={kind:'rec',col:col,id:null,draft:draft};go('recForm',{col:col});
 }
-function editRec(col,id){const r=(S.data[col]||[]).find(function(x){return x.id===id;});if(!r)return;S.form={kind:'rec',col:col,id:id,draft:JSON.parse(JSON.stringify(r))};go('recForm',{col:col,id:id});}
+function editRec(col,id){const r=(S.data[col]||[]).find(function(x){return x.id===id;});if(!r)return;S.form={kind:'rec',col:col,id:id,draft:JSON.parse(JSON.stringify(r))};if(col==='ext'&&!S.form.draft.sbcId&&FE_IDS[id])S.form.draft.sbcId=FE_IDS[id];go('recForm',{col:col,id:id});}
 function fieldHtml(f,d){
   const id='f_'+f.k;const v=d[f.k];let inner='';const lab='<label for="'+id+'">'+h(f.l)+(f.req?' *':'')+'</label>';
   switch(f.t){
@@ -3187,6 +3204,7 @@ function navBack(){
   go(t.v,t.arg||null);
 }
 function go(v,arg){
+  if(!S.navBack&&v!=='recView'&&v!=='recForm')S.extOnly=null;
   S.hist=S.hist||[];
   if(!S.navBack&&S.view&&!(S.view===v&&JSON.stringify(S.arg||null)===JSON.stringify(arg||null))){
     const cur={v:S.view,arg:S.arg};const last=S.hist[S.hist.length-1];
@@ -3325,7 +3343,7 @@ async function toggleWalk(dept){
 
 /* ---------- boot ---------- */
 async function boot(){
-  try{const q=new URLSearchParams(location.search).get('o');if(q){localStorage.setItem('sbc_open',q);history.replaceState(null,'',location.pathname+location.hash);}}catch(e){}
+  try{const sp=new URLSearchParams(location.search);const q=sp.get('o');const fe=sp.get('fe');if(q)localStorage.setItem('sbc_open',q);if(fe)localStorage.setItem('sbc_open_fe',fe);if(q||fe)history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
   try{if(localStorage.getItem('sbc_day')!==today()){localStorage.setItem('sbc_day',today());localStorage.removeItem('sbc_view');}}catch(e){}
   try{const sv=JSON.parse(localStorage.getItem('sbc_view')||'null');if(sv&&sv.v&&['recForm','capture','compItem','auditForm'].indexOf(sv.v)<0){S.view=sv.v;S.arg=sv.arg;}}catch(e){}
   if(S.view==='recView'&&!(S.arg&&S.arg.col&&REC[S.arg.col]))S.view='home';
@@ -3339,6 +3357,7 @@ async function boot(){
   const ok=await st.init();
   if(!ok){S.needLogin=true;S.ready=true;render();return;}
   try{const op=localStorage.getItem('sbc_open');if(op){localStorage.removeItem('sbc_open');S.obsOrder=null;S.view='obsDetail';S.arg={id:op};}}catch(e){}
+  try{const fe=localStorage.getItem('sbc_open_fe');if(fe){localStorage.removeItem('sbc_open_fe');S.feOpen=fe;}}catch(e){}
   S.db=st.db;S.assets=st.assets;S.user=st.user;S.dl=st.dl;S.sample=null;
   try{const me=await S.user.me();S.uid=me.id;S.isOwner=me.isOwner;S.canEdit=me.canEdit;S.myName=me.name||'';}catch(e){}
   loadMyName();
@@ -3347,7 +3366,7 @@ async function boot(){
     S.ready=true;softRender();
   },function(){S.ready=true;softRender();});
   COLS.forEach(function(col){
-    S.db.collection(col).onSnapshot(function(snap){S.data[col]=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});softRender();},function(){});
+    S.db.collection(col).onSnapshot(function(snap){S.data[col]=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});if(col==='ext'&&S.feOpen)extResolveScan();softRender();},function(){});
   });
   setTimeout(function(){S.ready=true;softRender();},4000);
   flushQueue();
