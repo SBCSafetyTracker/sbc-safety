@@ -175,6 +175,7 @@ button.bigcam img+svg,button.bigcam img~span,button.bigcam img~small{display:non
 
 .banner{border-radius:10px;padding:10px 14px;font-size:14px;background:var(--warn-bg);color:var(--warn)}
 .banner.info{background:var(--info-bg);color:var(--info)}
+.banner.bad{background:var(--bad-bg);color:var(--bad);font-weight:600}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--ground);padding:12px 18px;border-radius:10px;z-index:50;font-size:14px;max-width:min(520px,calc(100% - 32px))}
 @media (max-width:820px){.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
 .tablewrap{overflow-x:auto}
@@ -2459,7 +2460,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.ge
 function vRecords(){
   let x=head('Records','Everything kept for audits, filed by date and unit','<span class="desk-only">'+deskUnit()+'</span>');
   const zw=zsWeekAvg(S.unit,weekStart());
-  x+='<div class="content">'+banners()+'<button type="button" class="ctile" data-go="comp"><span class="ic">'+ic('certs')+'</span><span class="t"><b>Statutory compliance</b><small>Licences, third-party certificates, registers and records · '+(function(){const c=compSummary();return c.done+' of '+c.tot+' complete'+(c.exp?' · '+c.exp+' expired':'')+(c.due?' · '+c.due+' due soon':'');})()+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="tcal"><span class="ic">'+ic('trainings')+'</span><span class="t"><b>Training calendar 2026 – 27</b><small>November to October · induction first, then job-specific'+(tcalThisMonth().length?' · '+tcalThisMonth().length+' due this month':'')+'</small></span>'+ic('chev',18)+'</button><div class="morelist"><button type="button" class="mtile" data-go="audits"><span class="ic">'+ic('audit')+'</span><b>Machine safety audits</b><small>LPDC checklist · '+list('audits').length+'</small></button><button type="button" class="mtile" data-go="zs"><span class="ic">'+ic('records')+'</span><b>2S zone score</b><small>Weekly · '+(zw==null?'not scored yet':zw+'% this week')+'</small></button>'+RECORD_ORDER.map(function(c){const n=list(c).length;return '<button type="button" class="mtile" data-go="recList" data-col="'+c+'"><span class="ic">'+ic(REC[c].icon)+'</span><b>'+h(REC[c].label)+'</b><small>'+h(REC[c].sub)+' · '+n+'</small></button>';}).join('')+'</div></div>';
+  x+='<div class="content">'+banners()+'<button type="button" class="ctile" data-go="comp"><span class="ic">'+ic('certs')+'</span><span class="t"><b>Statutory compliance</b><small>Licences, third-party certificates, registers and records · '+(function(){const c=compSummary();return c.done+' of '+c.tot+' complete'+(c.exp?' · '+c.exp+' expired':'')+(c.due?' · '+c.due+' due soon':'');})()+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="tcal"><span class="ic">'+ic('trainings')+'</span><span class="t"><b>Training calendar 2026 – 27</b><small>November to October · induction first, then job-specific'+(tcalThisMonth().length?' · '+tcalThisMonth().length+' due this month':'')+'</small></span>'+ic('chev',18)+'</button><div class="morelist"><button type="button" class="mtile" data-go="audits"><span class="ic">'+ic('audit')+'</span><b>Safety audits & inspections</b><small>Electrical (monthly) · LPDC machine · '+list('audits').length+'</small></button><button type="button" class="mtile" data-go="zs"><span class="ic">'+ic('records')+'</span><b>2S zone score</b><small>Weekly · '+(zw==null?'not scored yet':zw+'% this week')+'</small></button>'+RECORD_ORDER.map(function(c){const n=list(c).length;return '<button type="button" class="mtile" data-go="recList" data-col="'+c+'"><span class="ic">'+ic(REC[c].icon)+'</span><b>'+h(REC[c].label)+'</b><small>'+h(REC[c].sub)+' · '+n+'</small></button>';}).join('')+'</div></div>';
   return x;
 }
 function txtOf(s){return String(s==null?'':s).replace(/<[^>]*>/g,'').trim();}
@@ -2690,7 +2691,7 @@ function vReports(){
   x+=repRow('repDaily','','Daily observation report','Every day · before and after photos');
   x+=repRow('repWeekly','','Weekly observation report','Monday to Saturday · all departments · send as PDF');
   x+=repRow('rep2S','','Weekly 2S zone score','Zone ranking, Sort and Set in order, change from last week');
-  x+=repRow('audits','','Machine safety audits','LPDC checklist · findings, risk and actions · PDF');
+  x+=repRow('audits','','Safety audits & inspections','Electrical inspection · LPDC machine audit · findings, actions, red card · PDF');
   x+=repRow('repSummary','','Weekly / 15-day management summary','All units on one page');
   x+='</div></section><section class="panel"><header><h2>Per event</h2></header><div class="rows">';
   ['trainings','drills','incidents','permits'].forEach(function(c){x+=repRow('recList',c,REC[c].report.charAt(0)+REC[c].report.slice(1).toLowerCase(),list(c).length+' saved · open one to download');});
@@ -2878,13 +2879,40 @@ const AUDIT_TPL={
     ['L','Personal protective equipment (PPE)',['Aluminised / heat-resistant apron worn by furnace & ladle operators','Face shield / safety goggles worn','Heat-resistant gloves worn and in good condition','Safety shoes (metal-splash resistant, elastic sided) worn','Flame-retardant clothing (no synthetic garments) worn','Ear protection worn where noise > 85 dB(A)','PPE issue & replacement register maintained']],
     ['M','Work environment & ergonomics',['Floor dry, clean, free of oil, scrap and trip hazards','Walkways & machine area marked; access platforms with handrails & toe boards','Lighting adequate at operator & maintenance positions','Noise level measured; high-noise area marked','Heat stress controls (spot cooling, drinking water, rest breaks) in place','Manual lifting within limits; lifting aids provided for heavy items','Housekeeping (5S) standard maintained around machine']],
     ['N','Training & behaviour',['Operator trained & authorised on this machine (check card / record)','Operator knows emergency stop locations & spill procedure (interview)','No unsafe practices observed (reaching into die area, bypass, shortcuts)','Supervisor conducts daily pre-start checklist (record)','Toolbox talks conducted; records available']]
+  ]},
+  /* Electrical MONTHLY inspection – 15 points E01–E15 (26-11-2026, checklist "02 Electrical MONTHLY short checklist"). OK / Not OK / NA.
+     Not OK = photo + remark + owner + target. Score = OK ÷ (15 − NA): Green ≥ 90 %, Amber 75–89 %, Red < 75 %. Any CRITICAL point Not OK = RED.
+     Section row: [letter, name, points, default severity per point (H = critical), refs, first point no] */
+  elec:{name:'Electrical monthly inspection',short:'Electrical',report:'ELECTRICAL MONTHLY INSPECTION REPORT',dept:'',code:'ELI',mode:'fixed',rag:true,labels:['OK','Not OK','NA'],
+    idLabel:'Area / location inspected',idPh:'e.g. Unit 4 substation, panel room, shop floor DBs, DG yard',makeLabel:'',auditorLabel:'Inspected by – OHSE Manager + maintenance electrician',inchargeLabel:'Electrical HOD (closes gaps)',dateLabel:'Inspection date',
+    sign:['Inspected by – OHSE','Reviewed by – Electrical HOD'],
+    ref:'Reference: CEA (Measures relating to Safety and Electric Supply) Regulations 2023, IS 732:2019, IS 3043:2018, IS 15652, IS 2190, Factories Act 1948 + TN Factories Rules, NBC 2016 Part 4. Yearly tests (earth resistance, IR, RCCB trip time, thermography, CEIG) are kept on a separate yearly sheet.',
+    sections:[
+    ['A','Substation / panel room',['Room clean and dry; no stored material, combustibles or water leak near panels','Clear access + min 1 m working space in front of panels; room locked, authorised list displayed','Rubber mat (IS 15652, right class) along full panel length, no cracks','Danger boards (Tamil / English / Hindi) + single-line diagram displayed','CO2 / DCP extinguisher near panel room, in date, not blocked'],'MHHMM','CEA-2023, NBC Pt 4|CEA-2023|CEA-2023, IS 15652|CEA-2023|IS 2190',1],
+    ['B','Main panels / DBs',['Doors closed, covers + gland plates fitted; no exposed live parts','No bypassed / jumpered breakers; RCCB / ELCB test button trips','No heating, burning smell, discolouration or loose terminals','Panels, DBs and feeders labelled'],'HHHM','IS 732|CEA-2023, IS 732|Good practice|IS 732',6],
+    ['C','Cables / infrastructure',['No temporary / taped joints, damaged insulation or bare wires','Cables on trays / conduit, not on floor / walkway, away from heat and oil; trench covers in place','Machine + DB body earthing visible, tight, intact (two earths)','Industrial plugs / sockets; extension boards with RCCB; no overloading'],'HMHM','IS 732|IS 732|CEA-2023, IS 3043|IS 732',10],
+    ['D','DG / transformer area (NA if not present)',['Yard fenced + locked, danger board, clear of vegetation / material, no oil leak','DG body + neutral earthed, changeover interlock OK, battery covered, extinguishers in date'],'MH','CEA-2023|CEA-2023, IS 2190',14]
   ]}
 };
+const SEV_FIX={H:{lvl:'HIGH',v:20,days:0,t:'Critical / High – fix same day, isolate if needed'},M:{lvl:'MEDIUM',v:10,days:7,t:'Medium – fix within 7 days'},L:{lvl:'LOW',v:4,days:30,t:'Low – fix within 30 days'}};
+function auKey(s,i){return s[5]?'E'+String(s[5]+i).padStart(2,'0'):s[0]+(i+1);}
+function auditMeta(tpl,k){const secs=auditTpl(tpl).sections;for(let a=0;a<secs.length;a++){for(let i=0;i<secs[a][2].length;i++){if(auKey(secs[a],i)===k)return {s:secs[a],i:i};}}return null;}
+function auditSevDef(tpl,k){const m=auditMeta(tpl,k);return (m&&m.s[3]&&m.s[3].charAt(m.i))||'';}
+function auditRef(tpl,k){const m=auditMeta(tpl,k);return (m&&m.s[4]&&m.s[4].split('|')[m.i])||'';}
+function auditCrit(tpl,k){return auditTpl(tpl).rag&&auditSevDef(tpl,k)==='H';}
+function ansLabel(T,v){const L=T.labels||['Yes','No','NA'];return v==='Yes'?L[0]:v==='No'?L[1]:v==='NA'?L[2]:(v||'—');}
+/* Green / Amber / Red for the electrical monthly inspection; null for other audits */
+function auditRag(au){const T=auditTpl(au.tpl);if(!T.rag)return null;const A=au.answers||{};const crit=Object.keys(A).filter(function(k){return A[k]&&A[k].s==='No'&&auditCrit(au.tpl,k);});const c=auditCalc(au);
+  if(crit.length)return {rag:'Red',crit:crit,pct:c.pct,why:'Critical point Not OK: '+crit.join(', ')};
+  if(c.pct==null)return {rag:'',crit:[],pct:null,why:''};
+  return {rag:c.pct>=90?'Green':c.pct>=75?'Amber':'Red',crit:[],pct:c.pct,why:c.pct<75?'Score below 75 %':''};}
+function auditRed(au){const r=auditRag(au);return !!(r&&r.rag==='Red');}
+function ragPill(r){if(!r||!r.rag)return '';return '<span class="pill '+(r.rag==='Green'?'ok':r.rag==='Amber'?'warn':'bad')+'">'+r.rag.toUpperCase()+'</span>';}
 const AUDIT_FORM_KEY='sbc_audit_form';
 function auditTpl(k){return AUDIT_TPL[k]||AUDIT_TPL.lpdc;}
-function auditItems(k){const out=[];auditTpl(k).sections.forEach(function(s){s[2].forEach(function(t,i){out.push({key:s[0]+(i+1),sec:s[0],secName:s[1],text:t});});});return out;}
-function riskOf(a){const s=Number(a&&a.sev)||0,l=Number(a&&a.lik)||0;if(!s||!l)return null;const v=s*l;return {v:v,lvl:v>=15?'HIGH':v>=8?'MEDIUM':'LOW'};}
-function riskPill(r){if(!r)return '<span class="pill plain">Not rated</span>';return '<span class="pill '+(r.lvl==='HIGH'?'bad':r.lvl==='MEDIUM'?'warn':'ok')+'">'+r.lvl+' · '+r.v+'</span>';}
+function auditItems(k){const out=[];auditTpl(k).sections.forEach(function(s){s[2].forEach(function(t,i){out.push({key:auKey(s,i),sec:s[0],secName:s[1],text:t});});});return out;}
+function riskOf(a){if(a&&a.lvl&&SEV_FIX[a.lvl]){const z=SEV_FIX[a.lvl];return {v:z.v,lvl:z.lvl,fixed:true};}const s=Number(a&&a.sev)||0,l=Number(a&&a.lik)||0;if(!s||!l)return null;const v=s*l;return {v:v,lvl:v>=15?'HIGH':v>=8?'MEDIUM':'LOW'};}
+function riskPill(r){if(!r)return '<span class="pill plain">Not rated</span>';return '<span class="pill '+(r.lvl==='HIGH'?'bad':r.lvl==='MEDIUM'?'warn':'ok')+'">'+r.lvl+(r.fixed?'':' · '+r.v)+'</span>';}
 function auditCalc(au,keys){
   const A=au.answers||{};const c={tot:0,y:0,n:0,na:0,hi:0,me:0,lo:0,unrated:0,open:0};
   auditItems(au.tpl).forEach(function(it){
@@ -2895,28 +2923,32 @@ function auditCalc(au,keys){
   c.done=c.y+c.n+c.na;c.pct=(c.y+c.n)?Math.round(100*c.y/(c.y+c.n)):null;return c;
 }
 function auditDoc(id){return (S.data.audits||[]).find(function(r){return r.id===id;});}
-function auditNo(au){return S.settings.docPrefix+'/SA/'+String(au.date||'').replace(/-/g,'')+(au.machine?'/'+au.machine:'');}
+function auditNo(au){if(au.recNo)return au.recNo;return S.settings.docPrefix+'/SA/'+String(au.date||'').replace(/-/g,'')+(au.machine?'/'+au.machine:'');}
 function persistAuditForm(){try{if(S.form&&S.form.kind==='audit')localStorage.setItem(AUDIT_FORM_KEY,JSON.stringify(S.form));}catch(e){}}
 function dropAuditForm(){try{localStorage.removeItem(AUDIT_FORM_KEY);}catch(e){}}
 function savedAuditForm(){try{const f=JSON.parse(localStorage.getItem(AUDIT_FORM_KEY)||'null');return f&&f.kind==='audit'?f:null;}catch(e){return null;}}
 
 function vAudits(){
   const rows=list('audits').slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))||byNewest(a,b);});
-  let x=head('Machine safety audits','LPDC machine checklist · '+unitName(),'<span class="desk-only">'+deskUnit()+'</span>'+(can('write')?'<button type="button" class="btn primary" data-act="audnew">'+ic('plus',18)+'Start new audit</button>':''));
+  let x=head('Safety audits & inspections','LPDC machine audit · Electrical inspection (monthly) · '+unitName(),'<span class="desk-only">'+deskUnit()+'</span>'+(can('write')?'<button type="button" class="btn primary" data-act="audnew" data-tpl="elec">'+ic('plus',18)+'Electrical inspection</button><button type="button" class="btn" data-act="audnew" data-tpl="lpdc">'+ic('plus',18)+'LPDC machine audit</button>':''));
   x+='<div class="content">'+banners();
   const sv=savedAuditForm();
-  if(sv&&can('write'))x+='<div class="banner info">An audit you were filling on this phone was not saved yet'+(sv.draft&&sv.draft.machine?' ('+h(sv.draft.machine)+')':'')+'. <button type="button" class="btn small" data-act="audresume">Continue it</button> <button type="button" class="btn small ghost" data-act="auddiscard">Discard</button></div>';
-  if(!rows.length)return x+'<div class="panel"><div class="empty">No machine audits yet for '+h(unitName())+'.'+(can('write')?' Tap Start new audit, walk the machine and answer each point Yes, No or NA.':'')+'</div></div></div>';
-  x+='<div class="panel"><div class="tablewrap"><table class="list"><thead><tr><th>Date</th><th>Machine</th><th>Department</th><th class="num">Answered</th><th>Compliance</th><th class="num">High risk</th><th class="num">Open actions</th><th>Status</th></tr></thead><tbody>';
-  x+=rows.map(function(r){const c=auditCalc(r);const act=r.status==='Completed'?'data-go="repAudit" data-id="'+h(r.id)+'"':'data-act="audedit" data-id="'+h(r.id)+'"';
-    return '<tr '+act+' tabindex="0" style="cursor:pointer"><td>'+fmtD(r.date)+'</td><td><b>'+h(r.machine||'—')+'</b>'+(r.make?'<br><small style="color:var(--muted)">'+h(r.make)+'</small>':'')+'</td><td>'+h(r.dept||'')+'</td><td class="num">'+c.done+' / '+c.tot+'</td><td>'+pctPill(c.pct)+'</td><td class="num">'+(c.hi?'<span class="pill bad">'+c.hi+'</span>':'0')+'</td><td class="num">'+c.open+'</td><td>'+(r.status==='Completed'?'<span class="pill ok">Completed</span>':'<span class="pill warn">Draft</span>')+'</td></tr>';}).join('');
-  x+='</tbody></table></div></div><small style="color:var(--muted)">Risk = Severity (1–5) × Likelihood (1–5). 15–25 High: act at once · 8–14 Medium: within 1–4 weeks · 1–7 Low: plan and correct.</small></div>';
+  if(sv&&can('write'))x+='<div class="banner info">'+h(auditTpl(sv.draft&&sv.draft.tpl).short||'An audit')+' you were filling on this phone was not saved yet'+(sv.draft&&sv.draft.machine?' ('+h(sv.draft.machine)+')':'')+'. <button type="button" class="btn small" data-act="audresume">Continue it</button> <button type="button" class="btn small ghost" data-act="auddiscard">Discard</button></div>';
+  const elDone=rows.filter(function(r){return r.tpl==='elec'&&r.status==='Completed';});const elLast=elDone.length?elDone[0].date:null;
+  if(!elLast)x+='<div class="banner">No electrical inspection yet for '+h(unitName())+'. It is due every month.</div>';
+  else if(addDays(elLast,30)<today())x+='<div class="banner">Monthly electrical inspection is due – last one was '+fmtD(elLast)+'.</div>';
+  else x+='<div class="banner info">Electrical inspection: last '+fmtD(elLast)+' · next due '+fmtD(addDays(elLast,30))+(auditRag(elDone[0])&&auditRag(elDone[0]).rag?' · last result '+ragPill(auditRag(elDone[0])):'')+'</div>';
+  if(!rows.length)return x+'<div class="panel"><div class="empty">No audits or inspections yet for '+h(unitName())+'.'+(can('write')?' Tap Electrical inspection or LPDC machine audit, walk the area and answer each point.':'')+'</div></div></div>';
+  x+='<div class="panel"><div class="tablewrap"><table class="list"><thead><tr><th>Date</th><th>Type</th><th>Machine / area</th><th>Department</th><th class="num">Answered</th><th>Compliance</th><th class="num">High risk</th><th class="num">Open actions</th><th>Status</th></tr></thead><tbody>';
+  x+=rows.map(function(r){const c=auditCalc(r);const T=auditTpl(r.tpl);const act=r.status==='Completed'?'data-go="repAudit" data-id="'+h(r.id)+'"':'data-act="audedit" data-id="'+h(r.id)+'"';
+    return '<tr '+act+' tabindex="0" style="cursor:pointer"><td>'+fmtD(r.date)+'</td><td>'+h(T.short||'LPDC')+'</td><td><b>'+h(r.machine||'—')+'</b>'+(r.make?'<br><small style="color:var(--muted)">'+h(r.make)+'</small>':'')+(r.recNo?'<br><small style="color:var(--muted)">'+h(r.recNo)+'</small>':'')+'</td><td>'+h(r.dept||'')+'</td><td class="num">'+c.done+' / '+c.tot+'</td><td>'+pctPill(c.pct)+'</td><td class="num">'+(c.hi?'<span class="pill bad">'+c.hi+'</span>':'0')+'</td><td class="num">'+c.open+'</td><td>'+(r.status==='Completed'?(T.rag?ragPill(auditRag(r)):'<span class="pill ok">Completed</span>'):'<span class="pill warn">Draft</span>')+'</td></tr>';}).join('');
+  x+='</tbody></table></div></div><small style="color:var(--muted)">LPDC audit: Risk = Severity (1–5) × Likelihood (1–5); 15–25 High · 8–14 Medium · 1–7 Low. Electrical monthly inspection (15 points): score = OK ÷ (15 − NA) – Green ≥ 90 %, Amber 75–89 %, Red &lt; 75 %; any CRITICAL point Not OK = Red.</small></div>';
   return x;
 }
-function startAudit(id){
-  let d;
+function startAudit(id,tpl){
+  let d;tpl=AUDIT_TPL[tpl]?tpl:'lpdc';
   if(id){const cur=auditDoc(id);if(!cur){toast('That audit is not on this phone yet.');return;}d=stripId(cur);}
-  else d={tpl:'lpdc',unit:S.unit,date:today(),machine:'',make:'',dept:auditTpl('lpdc').dept,auditors:S.myName||'',incharge:'',answers:{},status:'Draft'};
+  else d={tpl:tpl,unit:S.unit,date:today(),machine:'',make:'',dept:auditTpl(tpl).dept,auditors:S.myName||'',incharge:'',answers:{},status:'Draft'};
   d.answers=d.answers||{};
   Object.keys(d.answers).forEach(function(k){d['p_'+k]=(d.answers[k].photos||[]).slice();});
   S.form={kind:'audit',id:id||null,draft:d};persistAuditForm();go('auditForm');
@@ -2924,24 +2956,35 @@ function startAudit(id){
 function ansOf(k){const A=S.form.draft.answers;return A[k]=A[k]||{};}
 function vAuditForm(){
   const f=S.form;if(!f||f.kind!=='audit')return head('No audit open','')+'<div class="content"><button type="button" class="btn" data-go="audits">Back to machine audits</button></div>';
-  const d=f.draft;const T=auditTpl(d.tpl);const c=auditCalc(d);const depts=unitObj(d.unit).depts||[];
-  let x=head(T.name,unitName(d.unit)+(d.machine?' · '+d.machine:''),'<span class="pill plain" style="font-size:15px">'+c.done+' / '+c.tot+' answered'+(c.pct!=null?' · '+c.pct+'%':'')+'</span>');
+  const d=f.draft;const T=auditTpl(d.tpl);const c=auditCalc(d);const depts=unitObj(d.unit).depts||[];const fixed=T.mode==='fixed';
+  let x=head(T.name,unitName(d.unit)+(d.machine?' · '+d.machine:''),'<span class="pill plain" style="font-size:15px">'+c.done+' / '+c.tot+' answered'+(c.pct!=null?' · '+c.pct+'%':'')+'</span>'+(T.rag?' '+ragPill(auditRag(d)):''));
   x+='<div class="content" style="max-width:960px">'+banners();
-  x+='<section class="panel"><header><h2>Audit details</h2></header><div class="body"><div class="form">'
-   +'<div class="field"><label for="au_machine">Machine no / ID *</label><input class="in" id="au_machine" value="'+h(d.machine)+'" placeholder="e.g. LPDC-03"></div>'
-   +'<div class="field"><label for="au_make">Make / model</label><input class="in" id="au_make" value="'+h(d.make)+'"></div>'
+  if(fixed)x+='<div class="banner info">Answer each point '+T.labels.join(' / ')+'. For Not OK: write what you saw, add a photo (required). Severity and target date fill in by themselves – change them if needed.</div>';
+  x+='<section class="panel"><header><h2>'+(fixed?'Inspection details':'Audit details')+'</h2>'+(d.recNo?'<span class="pill plain">'+h(d.recNo)+'</span>':'')+'</header><div class="body"><div class="form">'
+   +'<div class="field"><label for="au_machine">'+h(T.idLabel||'Machine no / ID')+' *</label><input class="in" id="au_machine" value="'+h(d.machine)+'" placeholder="'+h(T.idPh||'e.g. LPDC-03')+'"></div>'
+   +(T.makeLabel===''?'':'<div class="field"><label for="au_make">'+h(T.makeLabel||'Make / model')+'</label><input class="in" id="au_make" value="'+h(d.make)+'"></div>')
    +'<div class="field"><label for="au_dept">Department</label><select class="in" id="au_dept">'+depts.concat(depts.indexOf(d.dept)<0&&d.dept?[d.dept]:[]).map(function(n){return '<option'+(n===d.dept?' selected':'')+'>'+h(n)+'</option>';}).join('')+'</select></div>'
-   +'<div class="field"><label for="au_date">Audit date</label><input class="in" type="date" id="au_date" value="'+h(d.date)+'"></div>'
-   +'<div class="field"><label for="au_auditors">Auditor(s)</label><input class="in" id="au_auditors" value="'+h(d.auditors)+'"></div>'
-   +'<div class="field"><label for="au_incharge">Area in-charge</label><input class="in" id="au_incharge" value="'+h(d.incharge)+'"></div>'
+   +'<div class="field"><label for="au_date">'+h(T.dateLabel||'Audit date')+'</label><input class="in" type="date" id="au_date" value="'+h(d.date)+'"></div>'
+   +'<div class="field"><label for="au_auditors">'+h(T.auditorLabel||'Auditor(s)')+'</label><input class="in" id="au_auditors" value="'+h(d.auditors)+'"></div>'
+   +'<div class="field"><label for="au_incharge">'+h(T.inchargeLabel||'Area in-charge')+'</label><input class="in" id="au_incharge" value="'+h(d.incharge)+'"></div>'
    +'</div></div></section>';
   T.sections.forEach(function(s){
-    const keys=s[2].map(function(t,i){return s[0]+(i+1);});const sc=auditCalc(d,keys);
-    x+='<section class="panel"><header><h2>'+h(s[0]+'. '+s[1])+'</h2><span class="pill '+(sc.done===sc.tot?'ok':'plain')+'">'+sc.done+' / '+sc.tot+'</span></header><div class="rows">';
+    const keys=s[2].map(function(t,i){return auKey(s,i);});const sc=auditCalc(d,keys);const note=T.note&&T.note[s[0]];
+    x+='<section class="panel"><header><h2>'+h(s[0]+'. '+s[1])+(note?' <small style="font-weight:400;color:var(--muted)">· '+h(note)+'</small>':'')+'</h2><span class="pill '+(sc.done===sc.tot?'ok':'plain')+'">'+sc.done+' / '+sc.tot+'</span></header><div class="rows">';
     s[2].forEach(function(t,i){
-      const k=s[0]+(i+1);const a=d.answers[k]||{};
-      x+='<div class="row" style="cursor:default;flex-wrap:wrap" id="ai_'+k+'"><span class="t"><b style="font-weight:500">'+h(k+'. '+t)+'</b></span><div class="seg" role="group" aria-label="Answer for '+h(k)+'">'+['Yes','No','NA'].map(function(v){return '<button type="button" data-aus="'+k+'" data-v="'+v+'" aria-pressed="'+(a.s===v)+'">'+v+'</button>';}).join('')+'</div></div>';
-      if(a.s==='No'){
+      const k=auKey(s,i);const a=d.answers[k]||{};const sd=fixed?auditSevDef(d.tpl,k):'';const rf=fixed?auditRef(d.tpl,k):'';
+      x+='<div class="row" style="cursor:default;flex-wrap:wrap" id="ai_'+k+'"><span class="t"><b style="font-weight:500">'+h(k+'. '+t)+'</b>'+(fixed?'<small>'+(T.rag&&sd==='H'?'<b style="color:var(--bad)">CRITICAL</b>'+(rf?' · ':''):'')+h([rf,!T.rag&&sd?SEV_FIX[sd].lvl.charAt(0)+SEV_FIX[sd].lvl.slice(1).toLowerCase()+' if Not OK':''].filter(Boolean).join(' · '))+'</small>':'')+'</span><div class="seg" role="group" aria-label="Answer for '+h(k)+'">'+['Yes','No','NA'].map(function(v){return '<button type="button" data-aus="'+k+'" data-v="'+v+'" aria-pressed="'+(a.s===v)+'">'+h(ansLabel(T,v))+'</button>';}).join('')+'</div></div>';
+      if(a.s==='No'&&fixed){
+        const r=riskOf(a);
+        x+='<div class="form" style="padding:4px 16px 16px;border-bottom:1px solid var(--line);background:var(--tint)">'
+         +'<div class="field wide"><label for="au_obs_'+k+'">What did you see? (comment) *</label><textarea class="in" id="au_obs_'+k+'" rows="2">'+h(a.obs)+'</textarea></div>'
+         +'<div class="field wide"><span class="lab">Photo * (required for Not OK)</span><div class="photos" id="ph_p_'+k+'">'+photosInner('p_'+k,d['p_'+k])+'</div></div>'
+         +'<div class="field wide"><span class="lab">Severity</span><div class="seg" role="group">'+['H','M','L'].map(function(n){return '<button type="button" data-aul="'+k+'" data-v="'+n+'" aria-pressed="'+(a.lvl===n)+'">'+SEV_FIX[n].lvl.charAt(0)+SEV_FIX[n].lvl.slice(1).toLowerCase()+'</button>';}).join('')+'</div><small>'+(a.lvl?h(SEV_FIX[a.lvl].t):'')+'</small></div>'
+         +'<div class="field wide"><label for="au_act_'+k+'">Corrective action</label><textarea class="in" id="au_act_'+k+'" rows="2">'+h(a.action)+'</textarea></div>'
+         +'<div class="field"><label for="au_resp_'+k+'">Responsibility (owner)</label><input class="in" id="au_resp_'+k+'" value="'+h(a.resp)+'"></div>'
+         +'<div class="field"><label for="au_tgt_'+k+'">Target date</label><input class="in" type="date" id="au_tgt_'+k+'" value="'+h(a.target)+'"></div>'
+         +'</div>';
+      }else if(a.s==='No'){
         const r=riskOf(a);
         x+='<div class="form" style="padding:4px 16px 16px;border-bottom:1px solid var(--line);background:var(--tint)">'
          +'<div class="field wide"><label for="au_obs_'+k+'">What did you see? (finding)</label><textarea class="in" id="au_obs_'+k+'" rows="2">'+h(a.obs)+'</textarea></div>'
@@ -2957,7 +3000,7 @@ function vAuditForm(){
     });
     x+='</div></section>';
   });
-  x+='<div class="sticky-save"><button type="button" class="btn ghost" data-act="audcancel">Close</button><button type="button" class="btn" data-act="audsave" data-done="0">Save draft</button><button type="button" class="btn primary" data-act="audsave" data-done="1">Complete audit</button></div></div>';
+  x+='<div class="sticky-save"><button type="button" class="btn ghost" data-act="audcancel">Close</button><button type="button" class="btn" data-act="audsave" data-done="0">Save draft</button><button type="button" class="btn primary" data-act="audsave" data-done="1">'+(fixed?'Complete inspection':'Complete audit')+'</button></div></div>';
   return x;
 }
 function readAudit(){
@@ -2972,59 +3015,69 @@ function readAudit(){
 function readAnyForm(){if(!S.form)return;if(S.form.kind==='zs')readZs();else if(S.form.kind==='audit')readAudit();else readRecForm();}
 function keepScroll(){const y=window.scrollY;render();requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,y);});});}
 async function saveAudit(done,btn){
-  readAudit();const f=S.form;const d=JSON.parse(JSON.stringify(f.draft));
-  if(!d.machine){toast('Type the machine no / ID at the top.');const el=document.getElementById('au_machine');if(el)el.focus();return;}
+  readAudit();const f=S.form;const d=JSON.parse(JSON.stringify(f.draft));const T=auditTpl(d.tpl);const fixed=T.mode==='fixed';
+  if(!d.machine){toast('Type the '+(T.idLabel||'machine no / ID').toLowerCase()+' at the top.');const el=document.getElementById('au_machine');if(el)el.focus();return;}
   Object.keys(d).forEach(function(k){if(k.indexOf('p_')===0){const ak=k.slice(2);if(d.answers[ak])d.answers[ak].photos=d[k];delete d[k];}});
-  Object.keys(d.answers).forEach(function(k){const a=d.answers[k];if(a.s!=='No'){delete a.obs;delete a.sev;delete a.lik;delete a.action;delete a.resp;delete a.target;delete a.photos;delete a.closed;delete a.closedAt;}});
+  Object.keys(d.answers).forEach(function(k){const a=d.answers[k];if(a.s!=='No'){delete a.obs;delete a.sev;delete a.lik;delete a.lvl;delete a.action;delete a.resp;delete a.target;delete a.photos;delete a.closed;delete a.closedAt;delete a.after;delete a.closedBy;}});
   const c=auditCalc(d);
   if(done){
     if(c.done<c.tot){toast((c.tot-c.done)+' points are not answered yet. Answer every point (NA if it does not apply), or Save draft.');return;}
-    if(c.unrated){toast(c.unrated+' "No" points need Severity and Likelihood.');return;}
+    if(c.unrated){toast(c.unrated+' "'+ansLabel(T,'No')+'" points need '+(fixed?'a severity.':'Severity and Likelihood.'));return;}
+    if(fixed){const nc=Object.keys(d.answers).filter(function(k){const a=d.answers[k];return a.s==='No'&&!String(a.obs||'').trim();});if(nc.length){toast('Write what you saw (comment) for every Not OK point: '+nc.join(', ')+'.');const el=document.getElementById('au_obs_'+nc[0]);if(el){el.scrollIntoView({block:'center'});el.focus();}return;}}
+    if(fixed){const np=Object.keys(d.answers).filter(function(k){const a=d.answers[k];return a.s==='No'&&!(a.photos||[]).length;});if(np.length){toast('Add a photo for every Not OK point: '+np.join(', ')+'.');const el=document.getElementById('ai_'+np[0]);if(el)el.scrollIntoView({block:'center'});return;}}
     d.status='Completed';d.completedAt=d.completedAt||new Date().toISOString();
   }else if(d.status!=='Completed')d.status='Draft';
+  if(T.code&&!d.recNo){const pre=S.settings.docPrefix+'/'+T.code+'/'+String(d.date||today()).slice(0,4)+'/';let mx=0;(S.data.audits||[]).forEach(function(r){if(r.recNo&&r.recNo.indexOf(pre)===0){const n=parseInt(r.recNo.slice(pre.length),10);if(n>mx)mx=n;}});d.recNo=pre+String(mx+1).padStart(3,'0');}
   d.updatedAt=new Date().toISOString();if(!d.createdAt){d.createdAt=d.updatedAt;d.by=S.uid||'';}
   const id=f.id||('au'+rid());
   if(btn){btn.disabled=true;btn.textContent='Saving…';}
-  try{await writeDoc('audits',id,d);dropAuditForm();S.form=null;toast(done?'Audit completed. The report is ready.':'Draft saved.');if(done)go('repAudit',{id:id});else go('audits');}
+  try{await writeDoc('audits',id,d);dropAuditForm();S.form=null;toast(done?(auditRed(d)?'Completed – RED: '+auditRag(d).why+'. Fix and close with an after-photo.':(fixed?'Inspection':'Audit')+' completed. The report is ready.'):'Draft saved.');if(done)go('repAudit',{id:id});else go('audits');}
   catch(e){toast('Could not save. Check the connection and try again.');if(btn){btn.disabled=false;btn.textContent=done?'Complete audit':'Save draft';}}
 }
 function vRepAudit(){
   const id=S.arg&&S.arg.id;const au=auditDoc(id);
   if(!au)return head('Audit not found','')+'<div class="content"><button type="button" class="btn" data-go="audits">Back to machine audits</button></div>';
-  const T=auditTpl(au.tpl);const c=auditCalc(au);const A=au.answers||{};const its=auditItems(au.tpl);
+  const T=auditTpl(au.tpl);const c=auditCalc(au);const A=au.answers||{};const its=auditItems(au.tpl);const fixed=T.mode==='fixed';const red=auditRed(au);const rg=auditRag(au);const L=T.labels||['Yes','No','NA'];
   const finds=its.filter(function(it){return A[it.key]&&A[it.key].s==='No';}).map(function(it){return {it:it,a:A[it.key],r:riskOf(A[it.key])};}).sort(function(p,q){return (q.r?q.r.v:0)-(p.r?p.r.v:0);});
-  const text=S.settings.company+' – '+T.name+'\n'+unitName(au.unit)+' · '+(au.machine||'')+' · '+fmtD(au.date)+'\nCompliance: '+(c.pct==null?'—':c.pct+'%')+' ('+c.y+' Yes, '+c.n+' No, '+c.na+' NA)\nHigh: '+c.hi+' · Medium: '+c.me+' · Low: '+c.lo+' · Open actions: '+c.open+(finds.length?'\nTop findings:\n'+finds.slice(0,5).map(function(fd,i){return (i+1)+'. '+fd.it.text+(fd.r?' ['+fd.r.lvl+']':'');}).join('\n'):'');
-  let right=pdfButtons('Machine-audit-'+(au.machine||'')+'-'+au.date,text);
+  const text=S.settings.company+' – '+T.name+'\n'+unitName(au.unit)+' · '+(au.machine||'')+' · '+fmtD(au.date)+(au.recNo?'\n'+au.recNo:'')+(rg&&rg.rag?'\nResult: '+rg.rag.toUpperCase()+(rg.why?' – '+rg.why:''):'')+'\nCompliance: '+(c.pct==null?'—':c.pct+'%')+' ('+c.y+' '+L[0]+', '+c.n+' '+L[1]+', '+c.na+' '+L[2]+')\nHigh: '+c.hi+' · Medium: '+c.me+' · Low: '+c.lo+' · Open actions: '+c.open+(finds.length?'\nTop findings:\n'+finds.slice(0,5).map(function(fd,i){return (i+1)+'. '+fd.it.text+(fd.r?' ['+fd.r.lvl+']':'');}).join('\n'):'');
+  let right=pdfButtons((fixed?'Electrical-inspection-':'Machine-audit-')+(au.machine||'')+'-'+au.date,text);
   if(can('write'))right+='<button type="button" class="btn" data-act="audedit" data-id="'+h(au.id)+'">Edit</button><button type="button" class="btn ghost" data-act="audel" data-id="'+h(au.id)+'">'+(S.confirmDel===au.id?'Tap again to delete':'Delete')+'</button>';
   let x=head(T.name,unitName(au.unit)+' · '+(au.machine||''),right);
   x+='<div class="content">'+banners();
+  if(rg&&rg.rag)x+='<div class="banner'+(rg.rag==='Red'?' bad':rg.rag==='Green'?' info':'')+'">Result: '+rg.rag.toUpperCase()+' · score '+(rg.pct==null?'—':rg.pct+'%')+(rg.why?' – '+h(rg.why):'')+(rg.rag==='Red'&&rg.crit.length?'. Fix the same day; isolate the supply if needed.':'')+'</div>';
   if(finds.length&&can('write')){
-    x+='<section class="panel"><header><h2>Corrective actions</h2><span class="pill '+(c.open?'warn':'ok')+'">'+c.open+' open</span></header><div class="rows">'+finds.map(function(fd){return '<div class="row" style="cursor:default;flex-wrap:wrap"><span class="t"><b style="font-weight:500">'+h(fd.it.key+'. '+(fd.a.action||fd.it.text))+'</b><small>'+h([fd.a.resp,fd.a.target?'Target '+fmtD(fd.a.target):''].filter(Boolean).join(' · '))+'</small></span>'+riskPill(fd.r)+' '+(fd.a.closed?'<span class="pill ok">Closed '+fmtD(String(fd.a.closedAt||'').slice(0,10))+'</span> <button type="button" class="btn small ghost" data-act="audclose" data-id="'+h(au.id)+'" data-k="'+fd.it.key+'">Reopen</button>':'<button type="button" class="btn small" data-act="audclose" data-id="'+h(au.id)+'" data-k="'+fd.it.key+'">Mark closed</button>')+'</div>';}).join('')+'</div></section>';
+    x+='<section class="panel"><header><h2>Corrective actions</h2><span class="pill '+(c.open?'warn':'ok')+'">'+c.open+' open</span></header><div class="rows">'+finds.map(function(fd){return '<div class="row" style="cursor:default;flex-wrap:wrap"><span class="t"><b style="font-weight:500">'+h(fd.it.key+'. '+(fd.a.action||fd.it.text))+'</b><small>'+h([fd.a.resp,fd.a.target?'Target '+fmtD(fd.a.target):''].filter(Boolean).join(' · '))+'</small></span>'+(T.rag&&auditCrit(au.tpl,fd.it.key)?'<span class="pill bad">CRITICAL</span> ':'')+riskPill(fd.r)+' '+((fd.a.after||[]).length?'<img src="'+photoUrl(fd.a.after[0])+'" alt="After photo '+h(fd.it.key)+'" style="width:44px;height:44px;object-fit:cover;border-radius:6px">':'')+(fd.a.closed?'<span class="pill ok">Closed '+fmtD(String(fd.a.closedAt||'').slice(0,10))+'</span> <button type="button" class="btn small ghost" data-act="audclose" data-id="'+h(au.id)+'" data-k="'+fd.it.key+'">Reopen</button>':(fixed?'<button type="button" class="btn small" data-act="audcloseph" data-id="'+h(au.id)+'" data-k="'+fd.it.key+'">'+ic('cam',16)+'Close with after-photo</button>':'<button type="button" class="btn small" data-act="audclose" data-id="'+h(au.id)+'" data-k="'+fd.it.key+'">Mark closed</button>'))+'</div>';}).join('')+'</div></section>';
   }
   x+='<div class="sheetwrap"><article class="sheet wide" id="sheet">'+sheetHead(auditNo(au),fmtD(au.date),au.unit)+'<h3 class="title">'+h(T.report)+'</h3>';
-  x+='<table><tbody><tr><th style="width:18%">Machine no / ID</th><td>'+h(au.machine)+'</td><th style="width:18%">Make / model</th><td>'+h(au.make)+'</td></tr><tr><th>Department</th><td>'+h(au.dept)+'</td><th>Audit date</th><td>'+fmtD(au.date)+'</td></tr><tr><th>Auditor(s)</th><td>'+h(au.auditors)+'</td><th>Area in-charge</th><td>'+h(au.incharge)+'</td></tr><tr><th>Status</th><td colspan="3">'+h(au.status||'Draft')+(au.status!=='Completed'?' – '+(c.tot-c.done)+' points not answered':'')+'</td></tr></tbody></table>';
-  x+='<div class="stats"><div><b>'+(c.pct==null?'—':c.pct+'%')+'</b><span>Compliance (Yes ÷ Yes+No)</span></div><div><b>'+c.n+'</b><span>Non-compliances</span></div><div><b>'+c.hi+'</b><span>High risk</span></div><div><b>'+c.me+' / '+c.lo+'</b><span>Medium / Low</span></div><div><b>'+c.open+'</b><span>Actions open</span></div></div>';
-  x+='<div class="sec">Section-wise compliance</div><table><thead><tr><th>Section</th><th class="num">Points</th><th class="num">Yes</th><th class="num">No</th><th class="num">NA</th><th class="num">Compliance</th><th class="num">High</th></tr></thead><tbody>'+T.sections.map(function(s){const sc=auditCalc(au,s[2].map(function(t,i){return s[0]+(i+1);}));return '<tr><td>'+h(s[0]+'. '+s[1])+'</td><td class="num">'+sc.tot+'</td><td class="num">'+sc.y+'</td><td class="num">'+sc.n+'</td><td class="num">'+sc.na+'</td><td class="num"><b>'+(sc.pct==null?'—':sc.pct+'%')+'</b></td><td class="num">'+sc.hi+'</td></tr>';}).join('')+'</tbody></table>';
+  x+='<table><tbody><tr><th style="width:18%">'+h(T.idLabel||'Machine no / ID')+'</th><td'+(T.makeLabel===''?' colspan="3"':'')+'>'+h(au.machine)+'</td>'+(T.makeLabel===''?'':'<th style="width:18%">'+h(T.makeLabel||'Make / model')+'</th><td>'+h(au.make)+'</td>')+'</tr><tr><th>Department</th><td>'+h(au.dept)+'</td><th>'+h(T.dateLabel||'Audit date')+'</th><td>'+fmtD(au.date)+'</td></tr><tr><th>'+h(T.auditorLabel||'Auditor(s)')+'</th><td>'+h(au.auditors)+'</td><th>'+h(T.inchargeLabel||'Area in-charge')+'</th><td>'+h(au.incharge)+'</td></tr><tr><th>Status</th><td colspan="3">'+h(au.status||'Draft')+(au.status!=='Completed'?' – '+(c.tot-c.done)+' points not answered':'')+'</td></tr></tbody></table>';
+  x+='<div class="stats"><div><b>'+(c.pct==null?'—':c.pct+'%')+'</b><span>Compliance ('+h(L[0]+' ÷ '+L[0]+'+'+L[1])+')</span></div><div><b>'+c.n+'</b><span>Non-compliances</span></div>'+(rg?'<div'+(red?' style="color:var(--bad)"':'')+'><b>'+(rg.rag?rg.rag.toUpperCase():'—')+'</b><span>Result'+(rg.crit.length?' – critical: '+h(rg.crit.join(', ')):'')+'</span></div>':'<div><b>'+c.hi+'</b><span>High risk</span></div>')+'<div><b>'+c.me+' / '+c.lo+'</b><span>Medium / Low</span></div><div><b>'+c.open+'</b><span>Actions open</span></div></div>';
+  x+='<div class="sec">Section-wise compliance</div><table><thead><tr><th>Section</th><th class="num">Points</th><th class="num">'+h(L[0])+'</th><th class="num">'+h(L[1])+'</th><th class="num">'+h(L[2])+'</th><th class="num">Compliance</th><th class="num">High</th></tr></thead><tbody>'+T.sections.map(function(s){const sc=auditCalc(au,s[2].map(function(t,i){return auKey(s,i);}));return '<tr><td>'+h(s[0]+'. '+s[1])+'</td><td class="num">'+sc.tot+'</td><td class="num">'+sc.y+'</td><td class="num">'+sc.n+'</td><td class="num">'+sc.na+'</td><td class="num"><b>'+(sc.pct==null?'—':sc.pct+'%')+'</b></td><td class="num">'+sc.hi+'</td></tr>';}).join('')+'</tbody></table>';
   x+='<div class="sec">Findings and corrective actions (highest risk first)</div>';
-  x+=finds.length?'<table><thead><tr><th>No</th><th>Check point</th><th>Finding</th><th>Risk (S×L)</th><th>Corrective action</th><th>Responsibility</th><th>Target</th><th>Status</th></tr></thead><tbody>'+finds.map(function(fd){return '<tr><td>'+fd.it.key+'</td><td>'+h(fd.it.text)+'</td><td>'+h(fd.a.obs)+((fd.a.photos||[]).length?'<br><small>Photo '+fd.it.key+'</small>':'')+'</td><td style="white-space:nowrap">'+(fd.r?'<b>'+fd.r.lvl+'</b> '+fd.a.sev+'×'+fd.a.lik+'='+fd.r.v:'—')+'</td><td>'+h(fd.a.action)+'</td><td>'+h(fd.a.resp)+'</td><td style="white-space:nowrap">'+fmtD(fd.a.target)+'</td><td>'+(fd.a.closed?'Closed':'Open')+'</td></tr>';}).join('')+'</tbody></table>':'<p>No non-compliances found.</p>';
-  const ph=[];finds.forEach(function(fd){(fd.a.photos||[]).forEach(function(p){ph.push({p:p,k:fd.it.key});});});
+  x+=finds.length?'<table><thead><tr><th>No</th><th>Check point</th><th>Finding</th><th>'+(fixed?'Severity':'Risk (S×L)')+'</th><th>Corrective action</th><th>Responsibility</th><th>Target</th><th>Status</th></tr></thead><tbody>'+finds.map(function(fd){return '<tr><td>'+fd.it.key+'</td><td>'+h(fd.it.text)+(T.rag&&auditCrit(au.tpl,fd.it.key)?' <b>(CRITICAL)</b>':'')+'</td><td>'+h(fd.a.obs)+((fd.a.photos||[]).length?'<br><small>Photo '+fd.it.key+'</small>':'')+'</td><td style="white-space:nowrap">'+(fd.r?'<b>'+fd.r.lvl+'</b>'+(fd.r.fixed?'':' '+fd.a.sev+'×'+fd.a.lik+'='+fd.r.v):'—')+'</td><td>'+h(fd.a.action)+'</td><td>'+h(fd.a.resp)+'</td><td style="white-space:nowrap">'+fmtD(fd.a.target)+'</td><td>'+(fd.a.closed?'Closed'+((fd.a.after||[]).length?'<br><small>After photo '+fd.it.key+'</small>':''):'Open')+'</td></tr>';}).join('')+'</tbody></table>':'<p>No non-compliances found.</p>';
+  const ph=[];finds.forEach(function(fd){(fd.a.photos||[]).forEach(function(p){ph.push({p:p,k:fd.it.key});});(fd.a.after||[]).forEach(function(p){ph.push({p:p,k:fd.it.key+' after'});});});
   if(ph.length)x+='<div class="sec">Photos</div><div class="pgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+ph.slice(0,24).map(function(o){return '<figure style="margin:0"><img src="'+photoUrl(o.p)+'" alt=""><figcaption style="font-size:11px;text-align:center">'+h(o.k)+'</figcaption></figure>';}).join('')+'</div>';
-  x+='<div class="sec">Full checklist</div><table><thead><tr><th style="width:6%">No</th><th>Check point</th><th style="width:9%">Result</th></tr></thead><tbody>'+T.sections.map(function(s){return '<tr><td colspan="3"><b>'+h(s[0]+'. '+s[1])+'</b></td></tr>'+s[2].map(function(t,i){const k=s[0]+(i+1);const a=A[k]||{};return '<tr><td>'+k+'</td><td>'+h(t)+'</td><td>'+(a.s==='No'?'<b>No</b>':h(a.s||'—'))+'</td></tr>';}).join('');}).join('')+'</tbody></table>';
-  x+='<div style="font-size:11px;margin-top:8px">Risk = Severity (1–5) × Likelihood (1–5). 15–25 High: act at once · 8–14 Medium: within 1–4 weeks · 1–7 Low: plan and correct. Reference: ISO 12100, ISO 13849-1, ISO 14120, ISO 13855, Factories Act 1948.</div>';
-  x+=signBlock('Audited by – OHSE','Reviewed by – Plant Head')+'<div class="foot">Generated from SBC Safety Tracker · '+fmtD(today())+'</div></article></div></div>';
+  x+='<div class="sec">Full checklist</div><table><thead><tr><th style="width:6%">No</th><th>Check point</th><th style="width:9%">Result</th></tr></thead><tbody>'+T.sections.map(function(s){return '<tr><td colspan="3"><b>'+h(s[0]+'. '+s[1])+'</b></td></tr>'+s[2].map(function(t,i){const k=auKey(s,i);const a=A[k]||{};const rf=fixed?auditRef(au.tpl,k):'';return '<tr><td>'+k+'</td><td>'+h(t)+(rf?' <small style="color:#666">('+h(rf)+')</small>':'')+'</td><td>'+(a.s==='No'?'<b>'+h(ansLabel(T,'No'))+'</b>':h(ansLabel(T,a.s)))+'</td></tr>';}).join('');}).join('')+'</tbody></table>';
+  x+='<div style="font-size:11px;margin-top:8px">'+(fixed?(T.rag?'Score = OK ÷ (points − NA). Green ≥ 90 % · Amber 75–89 % · Red &lt; 75 %. Any CRITICAL point Not OK = Red regardless of score. Target: Critical / High same day (isolate if needed) · Medium 7 days · Low 30 days. Gaps closed by Electrical HOD with an after-photo. ':'Severity: High = shock / fire risk now – fix same day, isolate if needed · Medium = fix within 7 days · Low = fix within 30 days. Compliance = OK ÷ (OK + Not OK), NA not counted. ')+h(T.ref||''):'Risk = Severity (1–5) × Likelihood (1–5). 15–25 High: act at once · 8–14 Medium: within 1–4 weeks · 1–7 Low: plan and correct. Reference: ISO 12100, ISO 13849-1, ISO 14120, ISO 13855, Factories Act 1948.')+'</div>';
+  x+=signBlock((T.sign||[])[0]||'Audited by – OHSE',(T.sign||[])[1]||'Reviewed by – Plant Head')+'<div class="foot">Generated from SBC Safety Tracker · '+fmtD(today())+'</div></article></div></div>';
   return x;
 }
 async function auditClick(t){
-  if(t.dataset.aus){readAudit();const a=ansOf(t.dataset.aus);a.s=a.s===t.dataset.v?'':t.dataset.v;if(!a.s)delete S.form.draft.answers[t.dataset.aus];persistAuditForm();keepScroll();return true;}
+  if(t.dataset.aus){readAudit();const k=t.dataset.aus;const a=ansOf(k);a.s=a.s===t.dataset.v?'':t.dataset.v;const dr=S.form.draft;
+    if(a.s==='No'&&auditTpl(dr.tpl).mode==='fixed'&&!a.lvl){const sd=auditSevDef(dr.tpl,k)||'M';a.lvl=sd;if(!a.target)a.target=addDays(dr.date||today(),SEV_FIX[sd].days);}
+    if(!a.s)delete dr.answers[k];persistAuditForm();keepScroll();return true;}
+  if(t.dataset.aul){readAudit();const a=ansOf(t.dataset.aul);a.lvl=t.dataset.v;a.target=addDays(S.form.draft.date||today(),SEV_FIX[a.lvl].days);persistAuditForm();keepScroll();return true;}
   if(t.dataset.aur){readAudit();const a=ansOf(t.dataset.aur);a[t.dataset.f]=+t.dataset.v;persistAuditForm();keepScroll();return true;}
   const a=t.dataset.act;if(!a||a.indexOf('aud')!==0)return false;
-  if(a==='audnew'){const sv=savedAuditForm();if(sv&&!confirm('An unsaved audit is on this phone. Start a new one and discard it?'))return true;dropAuditForm();startAudit(null);return true;}
+  if(a==='audnew'){const sv=savedAuditForm();if(sv&&!confirm('An unsaved audit is on this phone. Start a new one and discard it?'))return true;dropAuditForm();startAudit(null,t.dataset.tpl);return true;}
   if(a==='audresume'){const sv=savedAuditForm();if(sv){S.form=sv;go('auditForm');}return true;}
   if(a==='auddiscard'){dropAuditForm();render();return true;}
   if(a==='audedit'){startAudit(t.dataset.id);return true;}
   if(a==='audsave'){await saveAudit(t.dataset.done==='1',t);return true;}
-  if(a==='audcancel'){readAudit();const f=S.form;S.form=null;toast('The unsaved answers stay on this phone – Continue it from Machine audits.');if(f&&f.id&&auditDoc(f.id)&&auditDoc(f.id).status==='Completed')go('repAudit',{id:f.id});else go('audits');return true;}
+  if(a==='audcancel'){readAudit();const f=S.form;S.form=null;toast('The unsaved answers stay on this phone – Continue it from Safety audits & inspections.');if(f&&f.id&&auditDoc(f.id)&&auditDoc(f.id).status==='Completed')go('repAudit',{id:f.id});else go('audits');return true;}
   if(a==='audel'){const id=t.dataset.id;if(S.confirmDel!==id){S.confirmDel=id;render();return true;}S.confirmDel=null;try{await removeDoc('audits',id);toast('Deleted.');go('audits');}catch(err){toast('Could not delete.');}return true;}
+  if(a==='audcloseph'){const id=t.dataset.id,k=t.dataset.k;pickFile({multiple:false,accept:'image/*'},async function(fs){if(!fs||!fs[0])return;const au=auditDoc(id);if(!au)return;toast('Uploading after-photo…');
+      try{const b=await compress(fs[0]);const pid=await uploadPhoto(b);const d=stripId(au);const x=d.answers&&d.answers[k];if(!x)return;x.after=[pid];x.closed=true;x.closedAt=new Date().toISOString();x.closedBy=S.myName||'';await writeDoc('audits',id,d);toast(k+' closed with after-photo.');render();}
+      catch(err){toast(err&&err.code==='not_granted'?'Your role cannot add photos.':'Could not close – check the connection and try again.');}});return true;}
   if(a==='audclose'){const au=auditDoc(t.dataset.id);if(!au)return true;const b=stripId(au);const x=b.answers&&b.answers[t.dataset.k];if(!x)return true;if(x.closed){delete x.closed;delete x.closedAt;}else{x.closed=true;x.closedAt=new Date().toISOString();}try{await writeDoc('audits',au.id,b);toast(x.closed?'Action closed.':'Action reopened.');}catch(err){toast('Could not update.');}return true;}
   return false;
 }
@@ -3222,7 +3275,7 @@ function go(v,arg){
   render();window.scrollTo(0,0);
 }
 document.addEventListener('click',async function(e){
-  const t=e.target.closest('[data-go],[data-act],[data-unit],[data-filter],[data-walk],[data-capdept],[data-capkind],[data-range],[data-wk],[data-zsc],[data-zsweek],[data-aus],[data-aur]');
+  const t=e.target.closest('[data-go],[data-act],[data-unit],[data-filter],[data-walk],[data-capdept],[data-capkind],[data-range],[data-wk],[data-zsc],[data-zsweek],[data-aus],[data-aur],[data-aul]');
   if(!t)return;
   if(t.dataset.act!=='navback'&&await auditClick(t))return;
   if(t.dataset.act==='navback'){if(S.form&&S.form.kind==='capture'&&S.form.markIdx!=null){S.form.markIdx=null;S.form.markDraft=null;render();return;}if(S.lb){S.lb=null;render();return;}navBack();return;}
