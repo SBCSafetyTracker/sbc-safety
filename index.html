@@ -468,6 +468,18 @@ table.list .two{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vert
   .tablewrap.cardify td:empty{display:none}
   .tablewrap.cardify td:first-child:not([data-label]){float:right;width:auto;margin-left:10px;padding:0}
 }
+/* 29-11-2026 phone fix for audits / inspections: question text full width, OK / Not OK / NA as one wide row below it,
+   and a slim one-line action bar so more of the checklist is visible */
+@media (max-width:600px){
+  .rows .row[id^="ai_"]{flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px}
+  .rows .row[id^="ai_"] .t{flex:none;width:100%}
+  .rows .row[id^="ai_"] .seg{display:flex;width:100%}
+  .rows .row[id^="ai_"] .seg button{flex:1;min-height:44px;padding:0 6px;font-size:15px}
+  .sticky-save{flex-wrap:nowrap;gap:6px;padding-block:6px}
+  .sticky-save .btn{min-height:42px;padding:0 10px;font-size:14px;white-space:nowrap}
+  .sticky-save .btn.ghost{flex:none}
+  .sticky-save .btn.primary{flex:1}
+}
 </style>
 
 <div id="app"></div>
@@ -2460,7 +2472,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.ge
 function vRecords(){
   let x=head('Records','Everything kept for audits, filed by date and unit','<span class="desk-only">'+deskUnit()+'</span>');
   const zw=zsWeekAvg(S.unit,weekStart());
-  x+='<div class="content">'+banners()+'<button type="button" class="ctile" data-go="comp"><span class="ic">'+ic('certs')+'</span><span class="t"><b>Statutory compliance</b><small>Licences, third-party certificates, registers and records · '+(function(){const c=compSummary();return c.done+' of '+c.tot+' complete'+(c.exp?' · '+c.exp+' expired':'')+(c.due?' · '+c.due+' due soon':'');})()+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="tcal"><span class="ic">'+ic('trainings')+'</span><span class="t"><b>Training calendar 2026 – 27</b><small>November to October · induction first, then job-specific'+(tcalThisMonth().length?' · '+tcalThisMonth().length+' due this month':'')+'</small></span>'+ic('chev',18)+'</button><div class="morelist"><button type="button" class="mtile" data-go="audits"><span class="ic">'+ic('audit')+'</span><b>Safety audits & inspections</b><small>Electrical (monthly) · LPDC machine · '+list('audits').length+'</small></button><button type="button" class="mtile" data-go="zs"><span class="ic">'+ic('records')+'</span><b>2S zone score</b><small>Weekly · '+(zw==null?'not scored yet':zw+'% this week')+'</small></button>'+RECORD_ORDER.map(function(c){const n=list(c).length;return '<button type="button" class="mtile" data-go="recList" data-col="'+c+'"><span class="ic">'+ic(REC[c].icon)+'</span><b>'+h(REC[c].label)+'</b><small>'+h(REC[c].sub)+' · '+n+'</small></button>';}).join('')+'</div></div>';
+  x+='<div class="content">'+banners()+'<button type="button" class="ctile" data-go="comp"><span class="ic">'+ic('certs')+'</span><span class="t"><b>Statutory compliance</b><small>Licences, third-party certificates, registers and records · '+(function(){const c=compSummary();return c.done+' of '+c.tot+' complete'+(c.exp?' · '+c.exp+' expired':'')+(c.due?' · '+c.due+' due soon':'');})()+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="tcal"><span class="ic">'+ic('trainings')+'</span><span class="t"><b>Training calendar 2026 – 27</b><small>November to October · induction first, then job-specific'+(tcalThisMonth().length?' · '+tcalThisMonth().length+' due this month':'')+'</small></span>'+ic('chev',18)+'</button><div class="morelist"><button type="button" class="mtile" data-go="audits"><span class="ic">'+ic('audit')+'</span><b>Safety audits & inspections</b><small>Electrical · Machinery (monthly) · LPDC ·'+list('audits').length+'</small></button><button type="button" class="mtile" data-go="zs"><span class="ic">'+ic('records')+'</span><b>2S zone score</b><small>Weekly · '+(zw==null?'not scored yet':zw+'% this week')+'</small></button>'+RECORD_ORDER.map(function(c){const n=list(c).length;return '<button type="button" class="mtile" data-go="recList" data-col="'+c+'"><span class="ic">'+ic(REC[c].icon)+'</span><b>'+h(REC[c].label)+'</b><small>'+h(REC[c].sub)+' · '+n+'</small></button>';}).join('')+'</div></div>';
   return x;
 }
 function txtOf(s){return String(s==null?'':s).replace(/<[^>]*>/g,'').trim();}
@@ -2691,7 +2703,7 @@ function vReports(){
   x+=repRow('repDaily','','Daily observation report','Every day · before and after photos');
   x+=repRow('repWeekly','','Weekly observation report','Monday to Saturday · all departments · send as PDF');
   x+=repRow('rep2S','','Weekly 2S zone score','Zone ranking, Sort and Set in order, change from last week');
-  x+=repRow('audits','','Safety audits & inspections','Electrical inspection · LPDC machine audit · findings, actions, red card · PDF');
+  x+=repRow('audits','','Safety audits & inspections','Electrical + machinery inspection · LPDC machine audit · findings, actions, Green / Amber / Red · PDF');
   x+=repRow('repSummary','','Weekly / 15-day management summary','All units on one page');
   x+='</div></section><section class="panel"><header><h2>Per event</h2></header><div class="rows">';
   ['trainings','drills','incidents','permits'].forEach(function(c){x+=repRow('recList',c,REC[c].report.charAt(0)+REC[c].report.slice(1).toLowerCase(),list(c).length+' saved · open one to download');});
@@ -2892,10 +2904,23 @@ const AUDIT_TPL={
     ['B','Main panels / DBs',['Doors closed, covers + gland plates fitted; no exposed live parts','No bypassed / jumpered breakers; RCCB / ELCB test button trips','No heating, burning smell, discolouration or loose terminals','Panels, DBs and feeders labelled'],'HHHM','IS 732|CEA-2023, IS 732|Good practice|IS 732',6],
     ['C','Cables / infrastructure',['No temporary / taped joints, damaged insulation or bare wires','Cables on trays / conduit, not on floor / walkway, away from heat and oil; trench covers in place','Machine + DB body earthing visible, tight, intact (two earths)','Industrial plugs / sockets; extension boards with RCCB; no overloading'],'HMHM','IS 732|IS 732|CEA-2023, IS 3043|IS 732',10],
     ['D','DG / transformer area (NA if not present)',['Yard fenced + locked, danger board, clear of vegetation / material, no oil leak','DG body + neutral earthed, changeover interlock OK, battery covered, extinguishers in date'],'MH','CEA-2023|CEA-2023, IS 2190',14]
+  ]},
+  /* Machinery (VMC / CNC) MONTHLY inspection – 15 points M01–M15, one record per machine (approved 28-11-2026). Same rules as electrical; critical Not OK = RED + STOP / restrict machine. */
+  mach:{name:'Machinery inspection (VMC / CNC)',short:'Machinery',report:'MACHINERY (VMC / CNC) MONTHLY INSPECTION REPORT',dept:'',code:'MCI',mode:'fixed',rag:true,file:'Machinery-inspection-',labels:['OK','Not OK','NA'],
+    stop:'STOP / restrict this machine until the critical point is fixed.',
+    idLabel:'Machine no / ID',idPh:'e.g. VMC-03',makeLabel:'Make / model',auditorLabel:'Inspected by – OHSE + supervisor / maintenance fitter',inchargeLabel:'Department HOD (closes gaps)',dateLabel:'Inspection date',
+    sign:['Inspected by – OHSE','Reviewed by – Department HOD'],
+    ref:'Reference: Factories Act 1948 s.21 (fencing) and s.22 (work near machinery in motion) + TN Factories Rules, ISO 12100, ISO 14119, ISO 14120, ISO 13850, IS/IEC 60204-1, IS 5216.',
+    sections:[
+    ['A','Guards & doors',['Front / side doors and all fixed guards in place, not removed or damaged; viewing window not cracked','Door interlock works: spindle / axes stop when door opens in auto mode (live test)','No interlock bypass (tape, magnet, jumper, key left in override)'],'HHH','Factories Act s.21, ISO 14120|ISO 14119, ISO 12100|ISO 14119',1,'M'],
+    ['B','Emergency stop',['E-stop at operator panel (and remote / chip conveyor if fitted) stops the machine; needs manual reset','E-stop red on yellow, not blocked, labelled'],'HM','ISO 13850|ISO 13850',4,'M'],
+    ['C','Controls & electrical',['Mode / override key (setting mode) kept with authorised person only; no auto restart after power return','Machine panel door closed, cables and glands intact, body earthed; no exposed wiring'],'HH','ISO 12100, IS/IEC 60204-1|IS/IEC 60204-1',6,'M'],
+    ['D','Work area & utilities',['Vice / fixture / chuck clamping OK; chuck key / spanners not left on machine; tool holders not damaged','No coolant / oil leak on floor; mist collector (if fitted) working; no coolant skin-irritation complaint','Chips removed with hook / brush (no hand, no air blowing at body); area around machine clean, no trip hazard','Air / hydraulic hoses and fittings not leaking or damaged; pressure gauge readable','Work lighting at spindle area OK; machine SOP + "do not open door while running" sign displayed'],'MMMMM','Good practice|Good practice|Factories Act s.22|Good practice|Factories Act',8,'M'],
+    ['E','Safe work & people',['Main isolator lockable; LOTO used for maintenance / tool-breakdown work inside the machine','Operator wears safety glasses + safety shoes; no gloves near rotating spindle; no loose clothing / jewellery','Operator trained + authorised for this machine; preventive maintenance (PM) up to date'],'HMM','IS 5216, ISO 12100|SBC PPE rule|Internal',13,'M']
   ]}
 };
 const SEV_FIX={H:{lvl:'HIGH',v:20,days:0,t:'Critical / High – fix same day, isolate if needed'},M:{lvl:'MEDIUM',v:10,days:7,t:'Medium – fix within 7 days'},L:{lvl:'LOW',v:4,days:30,t:'Low – fix within 30 days'}};
-function auKey(s,i){return s[5]?'E'+String(s[5]+i).padStart(2,'0'):s[0]+(i+1);}
+function auKey(s,i){return s[5]?(s[6]||'E')+String(s[5]+i).padStart(2,'0'):s[0]+(i+1);}
 function auditMeta(tpl,k){const secs=auditTpl(tpl).sections;for(let a=0;a<secs.length;a++){for(let i=0;i<secs[a][2].length;i++){if(auKey(secs[a],i)===k)return {s:secs[a],i:i};}}return null;}
 function auditSevDef(tpl,k){const m=auditMeta(tpl,k);return (m&&m.s[3]&&m.s[3].charAt(m.i))||'';}
 function auditRef(tpl,k){const m=auditMeta(tpl,k);return (m&&m.s[4]&&m.s[4].split('|')[m.i])||'';}
@@ -2930,7 +2955,7 @@ function savedAuditForm(){try{const f=JSON.parse(localStorage.getItem(AUDIT_FORM
 
 function vAudits(){
   const rows=list('audits').slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))||byNewest(a,b);});
-  let x=head('Safety audits & inspections','LPDC machine audit · Electrical inspection (monthly) · '+unitName(),'<span class="desk-only">'+deskUnit()+'</span>'+(can('write')?'<button type="button" class="btn primary" data-act="audnew" data-tpl="elec">'+ic('plus',18)+'Electrical inspection</button><button type="button" class="btn" data-act="audnew" data-tpl="lpdc">'+ic('plus',18)+'LPDC machine audit</button>':''));
+  let x=head('Safety audits & inspections','Electrical + machinery (monthly) · LPDC machine audit · '+unitName(),'<span class="desk-only">'+deskUnit()+'</span>'+(can('write')?'<button type="button" class="btn primary" data-act="audnew" data-tpl="elec">'+ic('plus',18)+'Electrical inspection</button><button type="button" class="btn primary" data-act="audnew" data-tpl="mach">'+ic('plus',18)+'Machinery inspection</button><button type="button" class="btn" data-act="audnew" data-tpl="lpdc">'+ic('plus',18)+'LPDC machine audit</button>':''));
   x+='<div class="content">'+banners();
   const sv=savedAuditForm();
   if(sv&&can('write'))x+='<div class="banner info">'+h(auditTpl(sv.draft&&sv.draft.tpl).short||'An audit')+' you were filling on this phone was not saved yet'+(sv.draft&&sv.draft.machine?' ('+h(sv.draft.machine)+')':'')+'. <button type="button" class="btn small" data-act="audresume">Continue it</button> <button type="button" class="btn small ghost" data-act="auddiscard">Discard</button></div>';
@@ -2942,7 +2967,7 @@ function vAudits(){
   x+='<div class="panel"><div class="tablewrap"><table class="list"><thead><tr><th>Date</th><th>Type</th><th>Machine / area</th><th>Department</th><th class="num">Answered</th><th>Compliance</th><th class="num">High risk</th><th class="num">Open actions</th><th>Status</th></tr></thead><tbody>';
   x+=rows.map(function(r){const c=auditCalc(r);const T=auditTpl(r.tpl);const act=r.status==='Completed'?'data-go="repAudit" data-id="'+h(r.id)+'"':'data-act="audedit" data-id="'+h(r.id)+'"';
     return '<tr '+act+' tabindex="0" style="cursor:pointer"><td>'+fmtD(r.date)+'</td><td>'+h(T.short||'LPDC')+'</td><td><b>'+h(r.machine||'—')+'</b>'+(r.make?'<br><small style="color:var(--muted)">'+h(r.make)+'</small>':'')+(r.recNo?'<br><small style="color:var(--muted)">'+h(r.recNo)+'</small>':'')+'</td><td>'+h(r.dept||'')+'</td><td class="num">'+c.done+' / '+c.tot+'</td><td>'+pctPill(c.pct)+'</td><td class="num">'+(c.hi?'<span class="pill bad">'+c.hi+'</span>':'0')+'</td><td class="num">'+c.open+'</td><td>'+(r.status==='Completed'?(T.rag?ragPill(auditRag(r)):'<span class="pill ok">Completed</span>'):'<span class="pill warn">Draft</span>')+'</td></tr>';}).join('');
-  x+='</tbody></table></div></div><small style="color:var(--muted)">LPDC audit: Risk = Severity (1–5) × Likelihood (1–5); 15–25 High · 8–14 Medium · 1–7 Low. Electrical monthly inspection (15 points): score = OK ÷ (15 − NA) – Green ≥ 90 %, Amber 75–89 %, Red &lt; 75 %; any CRITICAL point Not OK = Red.</small></div>';
+  x+='</tbody></table></div></div><small style="color:var(--muted)">LPDC audit: Risk = Severity (1–5) × Likelihood (1–5); 15–25 High · 8–14 Medium · 1–7 Low. Electrical and machinery monthly inspections (15 points each): score = OK ÷ (15 − NA) – Green ≥ 90 %, Amber 75–89 %, Red &lt; 75 %; any CRITICAL point Not OK = Red (machinery: stop / restrict the machine).</small></div>';
   return x;
 }
 function startAudit(id,tpl){
@@ -3040,11 +3065,11 @@ function vRepAudit(){
   const T=auditTpl(au.tpl);const c=auditCalc(au);const A=au.answers||{};const its=auditItems(au.tpl);const fixed=T.mode==='fixed';const red=auditRed(au);const rg=auditRag(au);const L=T.labels||['Yes','No','NA'];
   const finds=its.filter(function(it){return A[it.key]&&A[it.key].s==='No';}).map(function(it){return {it:it,a:A[it.key],r:riskOf(A[it.key])};}).sort(function(p,q){return (q.r?q.r.v:0)-(p.r?p.r.v:0);});
   const text=S.settings.company+' – '+T.name+'\n'+unitName(au.unit)+' · '+(au.machine||'')+' · '+fmtD(au.date)+(au.recNo?'\n'+au.recNo:'')+(rg&&rg.rag?'\nResult: '+rg.rag.toUpperCase()+(rg.why?' – '+rg.why:''):'')+'\nCompliance: '+(c.pct==null?'—':c.pct+'%')+' ('+c.y+' '+L[0]+', '+c.n+' '+L[1]+', '+c.na+' '+L[2]+')\nHigh: '+c.hi+' · Medium: '+c.me+' · Low: '+c.lo+' · Open actions: '+c.open+(finds.length?'\nTop findings:\n'+finds.slice(0,5).map(function(fd,i){return (i+1)+'. '+fd.it.text+(fd.r?' ['+fd.r.lvl+']':'');}).join('\n'):'');
-  let right=pdfButtons((fixed?'Electrical-inspection-':'Machine-audit-')+(au.machine||'')+'-'+au.date,text);
+  let right=pdfButtons((T.file||(fixed?'Electrical-inspection-':'Machine-audit-'))+(au.machine||'')+'-'+au.date,text);
   if(can('write'))right+='<button type="button" class="btn" data-act="audedit" data-id="'+h(au.id)+'">Edit</button><button type="button" class="btn ghost" data-act="audel" data-id="'+h(au.id)+'">'+(S.confirmDel===au.id?'Tap again to delete':'Delete')+'</button>';
   let x=head(T.name,unitName(au.unit)+' · '+(au.machine||''),right);
   x+='<div class="content">'+banners();
-  if(rg&&rg.rag)x+='<div class="banner'+(rg.rag==='Red'?' bad':rg.rag==='Green'?' info':'')+'">Result: '+rg.rag.toUpperCase()+' · score '+(rg.pct==null?'—':rg.pct+'%')+(rg.why?' – '+h(rg.why):'')+(rg.rag==='Red'&&rg.crit.length?'. Fix the same day; isolate the supply if needed.':'')+'</div>';
+  if(rg&&rg.rag)x+='<div class="banner'+(rg.rag==='Red'?' bad':rg.rag==='Green'?' info':'')+'">Result: '+rg.rag.toUpperCase()+' · score '+(rg.pct==null?'—':rg.pct+'%')+(rg.why?' – '+h(rg.why):'')+(rg.rag==='Red'&&rg.crit.length?(T.stop?'. <b>'+h(T.stop)+'</b>':'. Fix the same day; isolate the supply if needed.'):'')+'</div>';
   if(finds.length&&can('write')){
     x+='<section class="panel"><header><h2>Corrective actions</h2><span class="pill '+(c.open?'warn':'ok')+'">'+c.open+' open</span></header><div class="rows">'+finds.map(function(fd){return '<div class="row" style="cursor:default;flex-wrap:wrap"><span class="t"><b style="font-weight:500">'+h(fd.it.key+'. '+(fd.a.action||fd.it.text))+'</b><small>'+h([fd.a.resp,fd.a.target?'Target '+fmtD(fd.a.target):''].filter(Boolean).join(' · '))+'</small></span>'+(T.rag&&auditCrit(au.tpl,fd.it.key)?'<span class="pill bad">CRITICAL</span> ':'')+riskPill(fd.r)+' '+((fd.a.after||[]).length?'<img src="'+photoUrl(fd.a.after[0])+'" alt="After photo '+h(fd.it.key)+'" style="width:44px;height:44px;object-fit:cover;border-radius:6px">':'')+(fd.a.closed?'<span class="pill ok">Closed '+fmtD(String(fd.a.closedAt||'').slice(0,10))+'</span> <button type="button" class="btn small ghost" data-act="audclose" data-id="'+h(au.id)+'" data-k="'+fd.it.key+'">Reopen</button>':(fixed?'<button type="button" class="btn small" data-act="audcloseph" data-id="'+h(au.id)+'" data-k="'+fd.it.key+'">'+ic('cam',16)+'Close with after-photo</button>':'<button type="button" class="btn small" data-act="audclose" data-id="'+h(au.id)+'" data-k="'+fd.it.key+'">Mark closed</button>'))+'</div>';}).join('')+'</div></section>';
   }
@@ -3057,7 +3082,7 @@ function vRepAudit(){
   const ph=[];finds.forEach(function(fd){(fd.a.photos||[]).forEach(function(p){ph.push({p:p,k:fd.it.key});});(fd.a.after||[]).forEach(function(p){ph.push({p:p,k:fd.it.key+' after'});});});
   if(ph.length)x+='<div class="sec">Photos</div><div class="pgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+ph.slice(0,24).map(function(o){return '<figure style="margin:0"><img src="'+photoUrl(o.p)+'" alt=""><figcaption style="font-size:11px;text-align:center">'+h(o.k)+'</figcaption></figure>';}).join('')+'</div>';
   x+='<div class="sec">Full checklist</div><table><thead><tr><th style="width:6%">No</th><th>Check point</th><th style="width:9%">Result</th></tr></thead><tbody>'+T.sections.map(function(s){return '<tr><td colspan="3"><b>'+h(s[0]+'. '+s[1])+'</b></td></tr>'+s[2].map(function(t,i){const k=auKey(s,i);const a=A[k]||{};const rf=fixed?auditRef(au.tpl,k):'';return '<tr><td>'+k+'</td><td>'+h(t)+(rf?' <small style="color:#666">('+h(rf)+')</small>':'')+'</td><td>'+(a.s==='No'?'<b>'+h(ansLabel(T,'No'))+'</b>':h(ansLabel(T,a.s)))+'</td></tr>';}).join('');}).join('')+'</tbody></table>';
-  x+='<div style="font-size:11px;margin-top:8px">'+(fixed?(T.rag?'Score = OK ÷ (points − NA). Green ≥ 90 % · Amber 75–89 % · Red &lt; 75 %. Any CRITICAL point Not OK = Red regardless of score. Target: Critical / High same day (isolate if needed) · Medium 7 days · Low 30 days. Gaps closed by Electrical HOD with an after-photo. ':'Severity: High = shock / fire risk now – fix same day, isolate if needed · Medium = fix within 7 days · Low = fix within 30 days. Compliance = OK ÷ (OK + Not OK), NA not counted. ')+h(T.ref||''):'Risk = Severity (1–5) × Likelihood (1–5). 15–25 High: act at once · 8–14 Medium: within 1–4 weeks · 1–7 Low: plan and correct. Reference: ISO 12100, ISO 13849-1, ISO 14120, ISO 13855, Factories Act 1948.')+'</div>';
+  x+='<div style="font-size:11px;margin-top:8px">'+(fixed?(T.rag?'Score = OK ÷ (points − NA). Green ≥ 90 % · Amber 75–89 % · Red &lt; 75 %. Any CRITICAL point Not OK = Red regardless of score. Target: Critical / High same day (isolate if needed) · Medium 7 days · Low 30 days. '+(T.stop?'Critical Not OK: '+h(T.stop)+' ':'')+'Gaps closed by the '+(T.code==='ELI'?'Electrical HOD':'department HOD')+' with an after-photo.':'Severity: High = shock / fire risk now – fix same day, isolate if needed · Medium = fix within 7 days · Low = fix within 30 days. Compliance = OK ÷ (OK + Not OK), NA not counted. ')+h(T.ref||''):'Risk = Severity (1–5) × Likelihood (1–5). 15–25 High: act at once · 8–14 Medium: within 1–4 weeks · 1–7 Low: plan and correct. Reference: ISO 12100, ISO 13849-1, ISO 14120, ISO 13855, Factories Act 1948.')+'</div>';
   x+=signBlock((T.sign||[])[0]||'Audited by – OHSE',(T.sign||[])[1]||'Reviewed by – Plant Head')+'<div class="foot">Generated from SBC Safety Tracker · '+fmtD(today())+'</div></article></div></div>';
   return x;
 }
