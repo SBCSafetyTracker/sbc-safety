@@ -319,6 +319,18 @@ table.list .rep{margin-left:6px}
 .sheet table.tcal tr.grp td{background:var(--paper-tint);font-weight:700;color:var(--paper-brand)}
 
 /* Statutory compliance */
+.loclist{display:flex;flex-direction:column;gap:8px}
+.locrow{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;text-align:left;color:var(--ink);width:100%;cursor:pointer;min-height:64px}
+.locth{flex:0 0 52px;height:52px;border-radius:8px;background:var(--bg,#eee);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--brand)}
+.locth img{width:100%;height:100%;object-fit:cover}
+.loctx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.loctx span{font-size:15px}.loctx small{color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.lochead{display:flex;flex-direction:column;gap:4px}.lochead b{font-size:20px}
+.locid{font-weight:800;font-size:26px;color:var(--brand);letter-spacing:.5px}
+.locphotos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.locphotos .p{position:relative;width:140px;height:140px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.locphotos .p img{width:100%;height:100%;object-fit:cover}
+.locphotos .x{position:absolute;right:4px;top:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px;cursor:pointer}
 .ctile{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line-strong);border-left:5px solid var(--brand);border-radius:var(--r);padding:16px;cursor:pointer;text-align:left;color:var(--ink);width:100%}
 .ctile .ic{width:44px;height:44px;border-radius:11px;background:var(--tint);color:var(--brand);display:flex;align-items:center;justify-content:center;flex:none}
 .ctile .t{flex:1;min-width:0}.ctile b{display:block;font-size:16px}.ctile small{color:var(--muted);font-size:13px}
@@ -669,7 +681,7 @@ const REC = {
     cols:[['date','Date',function(r){return fmtD(r.date);}],['name','Name'],['dept','Department'],['injury','Injury'],['outcome','After treatment',function(r){return faPill(r);}]]}
 };
 const RECORD_ORDER = ['trainings','drills','certs','ext','ppe','visitors','incidents','firstaid'];
-const COLS = ['obs','walks','zs','comp','tcal','audits','tasks'].concat(Object.keys(REC));
+const COLS = ['obs','walks','zs','comp','tcal','audits','tasks','locs'].concat(Object.keys(REC));
 const ZS_CRIT = [
   ['Sort','No unwanted items, tools or material in the zone'],
   ['Sort','Scrap and rejects kept only in the marked bin'],
@@ -834,7 +846,7 @@ setInterval(flushQueue,30000);
 /* ---------- rendering ---------- */
 let raf=0;
 function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(paint);}
-function softRender(){if(S.form||S.tkEdit||(S.dirtyView&&S.dirtyView===S.view)){S.pending=true;return;}render();}
+function softRender(){if(S.form&&S.form.kind==='loc'&&!S.form.touched){render();return;}if(S.form||S.tkEdit||(S.dirtyView&&S.dirtyView===S.view)){S.pending=true;return;}render();}
 function paint(){
   const app=document.getElementById('app');
   const r=myRole().role;
@@ -848,7 +860,7 @@ function paint(){
   if(v==='settings')wireSettings();
 }
 function navItem(v,label,icon,cur){return '<button type="button" class="nav" data-go="'+v+'"'+(cur?' aria-current="page"':'')+'>'+ic(icon)+h(label)+'</button>';}
-function section(){const v=S.view;if(v==='obs'||v==='obsDetail')return 'obs';if(v==='permits'||(S.arg&&S.arg.col==='permits'))return 'permits';if(v.indexOf('rep')===0||v==='reports')return 'reports';if(v==='records'||v==='recList'||v==='recView'||v==='recForm'||v==='zs'||v==='zsForm'||v==='comp'||v==='compItem'||v==='tcal'||v==='ppeLog'||v==='audits'||v==='auditForm')return 'records';return v;}
+function section(){const v=S.view;if(v==='obs'||v==='obsDetail')return 'obs';if(v==='permits'||(S.arg&&S.arg.col==='permits'))return 'permits';if(v.indexOf('rep')===0||v==='reports')return 'reports';if(v==='records'||v==='recList'||v==='recView'||v==='recForm'||v==='zs'||v==='zsForm'||v==='comp'||v==='compItem'||v==='tcal'||v==='ppeLog'||v==='audits'||v==='auditForm'||v==='locs'||v==='locItem')return 'records';return v;}
 function side(){
   const s=section();let x='<nav class="side" aria-label="Main menu"><div class="brandblock"><b>'+h(S.settings.company)+'</b><span>OHSE · Safety Tracker</span></div>';
   x+=navItem('home','Home','home',s==='home');
@@ -927,6 +939,8 @@ function viewHtml(v){
     case 'auditForm':return vAuditForm();
     case 'repAudit':return vRepAudit();
     case 'tasks':return vTasks();
+    case 'locs':return vLocs();
+    case 'locItem':return vLocItem();
     case 'settings':return vSettings();
     case 'more':return vMore();
   }
@@ -2280,6 +2294,92 @@ async function extCheckSave(id){
 }
 
 
+/* ---------- Extinguisher LOCATION round (?loc=LOC-4/5-NN sticker QR) – 02-12-2026 ----------
+   One simple screen per location: ID + place, "what is here", extinguisher no. + type, one photo (sticker + extinguisher), Save.
+   Saved in collection 'locs' (doc id = LOC id with / -> -), works offline like every record (store outbox). */
+const LOCS=[["LOC-4/5-01","Admin Entry (Trolley)","U4/5-FE-001, 002, 003, 004 · ABC/DCP 6 kg x2, D-Class 6 kg, CO2 4.5 kg"],["LOC-4/5-02","X-Ray Room (near panel)","U4/5-FE-005 · CO2 4.5 kg"],["LOC-4/5-03","Moulding Area","U4/5-FE-006, 007 · D-Class 25 kg trolley, D-Class 6 kg"],["LOC-4/5-04","Pouring Line","U4/5-FE-008 · D-Class 6 kg"],["LOC-4/5-05","Heat Treatment Area","U4/5-FE-009 · ABC/DCP 6 kg"],["LOC-4/5-06","Shot Blasting","U4/5-FE-010 · CO2 4.5 kg"],["LOC-4/5-07","Finished Components (Trolley)","U4/5-FE-011 · ABC/DCP 6 kg"],["LOC-4/5-08","Finished Components","U4/5-FE-012, 013, 014 · ABC/DCP 6 kg x2, CO2 4.5 kg"],["LOC-4/5-09","Security Gate","U4/5-FE-015 · ABC/DCP 6 kg"],["LOC-4/5-10","Deburring Area","U4/5-FE-016 · ABC/DCP 25 kg trolley"],["LOC-4/5-11","Helium Leak Test Area (trolley)","U4/5-FE-017, 018, 019, 020 · ABC/DCP 6 kg, CO2 4.5 kg x3"],["LOC-4/5-12","HML 4","U4/5-FE-021 · ABC/DCP 6 kg"],["LOC-4/5-13","Near Inspection Room","U4/5-FE-022 to 026 · ABC/DCP 6 kg x2, CO2 4.5 kg x2, ABC/DCP 25 kg trolley"],["LOC-4/5-14","STP / ETP","U4/5-FE-027 · ABC/DCP 6 kg"],["LOC-4/5-15","Transformer","U4/5-FE-028 · CO2 4.5 kg"],["LOC-4/5-16","Power House","U4/5-FE-029, 030, 048, 049, 050 · ABC/DCP 6 kg, CO2 4.5 kg x4"],["LOC-4/5-17","1st Floor Pantry","U4/5-FE-031 · ABC/DCP 6 kg"],["LOC-4/5-18","Gas Plant (LPG)","U4/5-FE-037 · D-Class 25 kg trolley"],["LOC-4/5-19","HMC 4","U4/5-FE-038 · ABC/DCP 6 kg"],["LOC-4/5-20","Rework Area","U4/5-FE-041 · ABC/DCP 6 kg"],["LOC-4/5-21","Foundry Entrance","U4/5-FE-042 · ABC/DCP 6 kg"],["LOC-4/5-22","Back Entrance","U4/5-FE-043 · ABC/DCP 6 kg"],["LOC-4/5-23","Sand Casting Lab","U4/5-FE-044 · CO2 4.5 kg"],["LOC-4/5-24","Oil Mixing Area","U4/5-FE-045 · Foam 45 L trolley"],["LOC-4/5-25","Gas Plant - Opposite Side","U4/5-FE-046 · ABC/DCP 6 kg"],["LOC-4/5-26","Oil Stand Area","U4/5-FE-047 · Foam 9 L"],["LOC-4/5-27","Near Rest Room - Back Entrance","U4/5-FE-051 · CO2 4.5 kg"],["LOC-4/5-28","Middle Entrance","U4/5-FE-052, 054 · ABC/DCP 6 kg x2"],["LOC-4/5-29","Tool Room Entrance","U4/5-FE-053 · ABC/DCP 6 kg"],["LOC-4/5-30","Washing Area","U4/5-FE-055 · ABC/DCP 6 kg"],["LOC-4/5-31","Welding Area","U4/5-FE-056 · CO2 4.5 kg"],["LOC-4/5-32","Back Side Entrance","U4/5-FE-057 · ABC/DCP 6 kg"],["LOC-4/5-33","AR Outside Area","U4/5-FE-058, 059 · ABC/DCP 6 kg x2"],["LOC-4/5-34","Near EB Panel","U4/5-FE-060 · CO2 4.5 kg"],["LOC-4/5-35","Jet Wash Area (CHECK name)","U4/5-FE-061, 064 · ABC/DCP 6 kg, CO2 4.5 kg"],["LOC-4/5-36","Near Middle Pillar","U4/5-FE-062 · ABC/DCP 25 kg trolley"],["LOC-4/5-37","Two Yanker (CHECK name)","U4/5-FE-063 · ABC/DCP 6 kg"],["LOC-4/5-38","Leak Test Zone -2","U4/5-FE-065 · CO2 4.5 kg"],["LOC-4/5-39","Two Wheeler Parking Area","U4/5-FE-066 · ABC/DCP 6 kg"]];
+function locKey(id){return String(id||'').replace(/\//g,'-');}
+function locNorm(v){v=String(v||'').trim().toUpperCase().replace(/\s+/g,'');const m=/^LOC-?(4[\/-]5|13|8|NU)-?(\d+)$/.exec(v);if(!m)return v;return 'LOC-'+m[1].replace('-','/')+'-'+String(+m[2]).padStart(2,'0');}
+function locDoc(id){return (S.data.locs||[]).find(function(r){return r.id===locKey(id);});}
+function locAll(){
+  const out=LOCS.map(function(l){return {id:l[0],name:l[1],exts:l[2]};});
+  (S.data.locs||[]).forEach(function(r){if(r.locId&&!out.some(function(o){return o.id===r.locId;}))out.push({id:r.locId,name:r.name||'New place',exts:r.exts||'',added:true});});
+  return out;
+}
+function locBase(id){return locAll().find(function(l){return l.id===id;})||{id:id,name:'',exts:''};}
+function locState(id){const d=locDoc(id);if(!d)return 'todo';return (d.photos||[]).length?'done':'part';}
+function locPill(s){return s==='done'?'<span class="pill ok">Done</span>':s==='part'?'<span class="pill warn">No photo</span>':'<span class="pill plain">Not done</span>';}
+function locFormFor(id){
+  const b=locBase(id),d=locDoc(id)||{};
+  return {kind:'loc',id:id,touched:false,isNew:!!S.locNew,draft:{name:d.name||b.name||'',note:d.note||'',exts:d.exts!=null?d.exts:b.exts,photos:(d.photos||[]).slice()}};
+}
+function readLoc(){
+  if(!S.form||S.form.kind!=='loc')return;const d=S.form.draft;
+  ['name','note','exts'].forEach(function(k){const el=document.getElementById('loc_'+k);if(el)d[k]=el.value;});
+}
+function vLocs(){
+  const all=locAll();const f=S.locF||'todo';
+  const done=all.filter(function(l){return locState(l.id)==='done';}).length;
+  let x=head('Extinguisher locations','Scan the LOC sticker QR, or pick a place below');
+  x+='<div class="content">'+banners();
+  x+='<section class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" class="tile'+(f==='all'?' sel':'')+'" data-act="locf" data-f="all"><div class="l">Locations</div><div class="n">'+all.length+'</div></button><button type="button" class="tile'+(done<all.length?' warn':'')+'" data-act="locf" data-f="todo"><div class="l">Not done yet</div><div class="n">'+(all.length-done)+'</div></button><button type="button" class="tile" data-act="locf" data-f="done"><div class="l">Done (with photo)</div><div class="n">'+done+'</div></button></section>';
+  const rows=all.filter(function(l){const s=locState(l.id);return f==='all'||(f==='done'?s==='done':s!=='done');});
+  x+='<div class="chips" role="group" aria-label="Show">'+[['todo','Not done'],['done','Done'],['all','All']].map(function(c){return '<button type="button" class="chip" data-act="locf" data-f="'+c[0]+'" aria-pressed="'+(f===c[0])+'">'+c[1]+'</button>';}).join('')+'</div>';
+  x+='<div class="loclist">'+(rows.length?rows.map(function(l){const d=locDoc(l.id)||{};const p=(d.photos||[])[0];
+    return '<button type="button" class="locrow" data-act="locopen" data-id="'+h(l.id)+'"><span class="locth">'+(p?'<img src="'+photoUrl(p)+'" alt="">':ic('ext',22))+'</span><span class="loctx"><b>'+h(l.id)+'</b><span>'+h(d.name||l.name)+'</span><small>'+h(d.exts!=null?d.exts:l.exts)+'</small></span>'+locPill(locState(l.id))+'</button>';}).join(''):'<p style="color:var(--muted)">Nothing here.</p>')+'</div>';
+  if(can('write'))x+='<button type="button" class="btn" data-act="locadd">+ Add a new place (spare / not in list)</button>';
+  return x+'</div>';
+}
+function vLocItem(){
+  const id=S.arg&&S.arg.id;if(!id)return vLocs();
+  if(!S.form||S.form.kind!=='loc'||S.form.id!==id||!S.form.touched)S.form=locFormFor(id);
+  const f=S.form,d=f.draft,b=locBase(id),saved=locDoc(id);
+  let x=head(id,saved?'Saved '+fmtD(saved.date||'')+(saved.byName?' · '+saved.byName:''):'Not done yet');
+  x+='<div class="content" id="locform" style="max-width:640px">'+banners();
+  x+='<div class="panel"><div class="body" style="display:flex;flex-direction:column;gap:14px">';
+  x+='<div class="lochead"><span class="locid">'+h(id)+'</span><b>'+h(d.name||b.name||'New place')+'</b></div>';
+  if(f.isNew||!b.name)x+='<div class="field"><label for="loc_name">Place name</label><input class="in" id="loc_name" value="'+h(d.name)+'" placeholder="e.g. Near furnace 2, pillar C4"></div>';
+  x+='<div class="field"><label for="loc_note">What is here / correct place name</label><textarea class="in" id="loc_note" rows="3" placeholder="e.g. Correct name: Jet wash bay. Two extinguishers on the wall near pillar B7.">'+h(d.note)+'</textarea></div>';
+  x+='<div class="field"><label for="loc_exts">Extinguisher number + type</label><textarea class="in" id="loc_exts" rows="2" placeholder="e.g. U4/5-FE-012 CO2 4.5 kg">'+h(d.exts)+'</textarea><small>Change it if what you see is different.</small></div>';
+  x+='<div class="field"><label>Photo – sticker + extinguisher in one photo</label>';
+  if(d.photos.length)x+='<div class="locphotos">'+d.photos.map(function(pid,i){return '<span class="p"><img src="'+photoUrl(pid)+'" alt="Photo '+(i+1)+'"><button type="button" class="x" data-act="locrmphoto" data-i="'+i+'" aria-label="Remove photo '+(i+1)+'">×</button></span>';}).join('')+'</div>';
+  x+='<div class="btnrow"><button type="button" class="btn'+(d.photos.length?'':' primary')+'" data-act="loccam">'+ic('cam',18)+(d.photos.length?'Take another photo':'Take photo')+'</button><button type="button" class="btn ghost" data-act="locgal">Gallery</button></div></div>';
+  x+='<button type="button" class="btn primary" style="min-height:54px;font-size:17px" data-act="locsave">Save</button>';
+  x+='<small style="color:var(--muted)">No signal? Save anyway – it is kept on this phone and sent to Google Drive when the connection returns.</small>';
+  x+='</div></div><button type="button" class="btn ghost" data-act="loclist">All locations ('+locAll().filter(function(l){return locState(l.id)!=='done';}).length+' not done)</button></div>';
+  return x;
+}
+async function locAddPhoto(file){
+  if(!file||!S.form||S.form.kind!=='loc')return;readLoc();S.form.touched=true;
+  try{const b=await compress(file);const pid=await uploadPhoto(b);S.form.draft.photos.push(pid);}catch(e){toast(e&&e.code==='not_granted'?'Your role cannot add photos.':'The photo could not be added. Try again.');}
+  render();
+}
+async function locSave(){
+  if(!S.form||S.form.kind!=='loc')return;readLoc();const f=S.form,d=f.draft,id=f.id;
+  const old=locDoc(id)||{};
+  const body=Object.assign({},stripId(old),{locId:id,name:(d.name||'').trim()||locBase(id).name,note:(d.note||'').trim(),exts:(d.exts||'').trim(),photos:d.photos.slice(),date:today(),updatedAt:new Date().toISOString(),by:S.uid||''});
+  if(!old.createdAt)body.createdAt=body.updatedAt;
+  try{await writeDoc('locs',locKey(id),body);S.form=null;S.locNew=null;
+    toast(body.photos.length?id+' saved.':id+' saved – photo still missing.'+(navigator.onLine?'':' (kept on phone)'));
+    go('locs');
+  }catch(e){toast('Could not save. Try again.');}
+}
+async function locClick(t){
+  const a=t.dataset.act;if(!a||a.indexOf('loc')!==0)return false;
+  switch(a){
+    case 'locf':S.locF=t.dataset.f;render();return true;
+    case 'locopen':S.form=null;S.locNew=null;go('locItem',{id:t.dataset.id});return true;
+    case 'loclist':readLoc();S.form=null;go('locs');return true;
+    case 'locadd':{const n=locAll().filter(function(l){return /^LOC-4\/5-\d+$/.test(l.id);}).map(function(l){return +l.id.split('-').pop();});const id='LOC-4/5-'+String(Math.max.apply(null,n.concat([0]))+1).padStart(2,'0');S.form=null;S.locNew=id;go('locItem',{id:id});return true;}
+    case 'loccam':readLoc();pickFile({capture:true},function(fs){locAddPhoto(fs[0]);});return true;
+    case 'locgal':readLoc();pickFile({},function(fs){locAddPhoto(fs[0]);});return true;
+    case 'locrmphoto':readLoc();S.form.touched=true;S.form.draft.photos.splice(+t.dataset.i,1);render();return true;
+    case 'locsave':locSave();return true;
+  }
+  return false;
+}
+document.addEventListener('input',function(e){if(S.form&&S.form.kind==='loc'&&e.target.closest&&e.target.closest('#locform'))S.form.touched=true;});
+
 /* ---------- PPE stock: sizes, receive / issue moves, issue log ---------- */
 function ppeSizes(r){return String(r.sizes||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
 function ppeMoves(r){return Array.isArray(r.moves)?r.moves:[];}
@@ -2472,7 +2572,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.ge
 function vRecords(){
   let x=head('Records','Everything kept for audits, filed by date and unit','<span class="desk-only">'+deskUnit()+'</span>');
   const zw=zsWeekAvg(S.unit,weekStart());
-  x+='<div class="content">'+banners()+'<button type="button" class="ctile" data-go="comp"><span class="ic">'+ic('certs')+'</span><span class="t"><b>Statutory compliance</b><small>Licences, third-party certificates, registers and records · '+(function(){const c=compSummary();return c.done+' of '+c.tot+' complete'+(c.exp?' · '+c.exp+' expired':'')+(c.due?' · '+c.due+' due soon':'');})()+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="tcal"><span class="ic">'+ic('trainings')+'</span><span class="t"><b>Training calendar 2026 – 27</b><small>November to October · induction first, then job-specific'+(tcalThisMonth().length?' · '+tcalThisMonth().length+' due this month':'')+'</small></span>'+ic('chev',18)+'</button><div class="morelist"><button type="button" class="mtile" data-go="audits"><span class="ic">'+ic('audit')+'</span><b>Safety audits & inspections</b><small>Electrical · Machinery (monthly) · LPDC ·'+list('audits').length+'</small></button><button type="button" class="mtile" data-go="zs"><span class="ic">'+ic('records')+'</span><b>2S zone score</b><small>Weekly · '+(zw==null?'not scored yet':zw+'% this week')+'</small></button>'+RECORD_ORDER.map(function(c){const n=list(c).length;return '<button type="button" class="mtile" data-go="recList" data-col="'+c+'"><span class="ic">'+ic(REC[c].icon)+'</span><b>'+h(REC[c].label)+'</b><small>'+h(REC[c].sub)+' · '+n+'</small></button>';}).join('')+'</div></div>';
+  x+='<div class="content">'+banners()+'<button type="button" class="ctile" data-go="comp"><span class="ic">'+ic('certs')+'</span><span class="t"><b>Statutory compliance</b><small>Licences, third-party certificates, registers and records · '+(function(){const c=compSummary();return c.done+' of '+c.tot+' complete'+(c.exp?' · '+c.exp+' expired':'')+(c.due?' · '+c.due+' due soon':'');})()+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="tcal"><span class="ic">'+ic('trainings')+'</span><span class="t"><b>Training calendar 2026 – 27</b><small>November to October · induction first, then job-specific'+(tcalThisMonth().length?' · '+tcalThisMonth().length+' due this month':'')+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="locs"><span class="ic">'+ic('ext')+'</span><span class="t"><b>Extinguisher locations (LOC round)</b><small>Scan a LOC sticker or pick a place · '+(function(){const a=locAll();const d=a.filter(function(l){return locState(l.id)==='done';}).length;return d+' of '+a.length+' done';})()+'</small></span>'+ic('chev',18)+'</button><div class="morelist"><button type="button" class="mtile" data-go="audits"><span class="ic">'+ic('audit')+'</span><b>Safety audits & inspections</b><small>Electrical · Machinery (monthly) · LPDC ·'+list('audits').length+'</small></button><button type="button" class="mtile" data-go="zs"><span class="ic">'+ic('records')+'</span><b>2S zone score</b><small>Weekly · '+(zw==null?'not scored yet':zw+'% this week')+'</small></button>'+RECORD_ORDER.map(function(c){const n=list(c).length;return '<button type="button" class="mtile" data-go="recList" data-col="'+c+'"><span class="ic">'+ic(REC[c].icon)+'</span><b>'+h(REC[c].label)+'</b><small>'+h(REC[c].sub)+' · '+n+'</small></button>';}).join('')+'</div></div>';
   return x;
 }
 function txtOf(s){return String(s==null?'':s).replace(/<[^>]*>/g,'').trim();}
@@ -3263,7 +3363,8 @@ function parentOf(v,arg){
     case 'comp':case 'tcal':case 'zs':return {v:'records'};
     case 'ppeLog':return {v:'recList',arg:{col:'ppe'}};
     case 'zsForm':return {v:'zs'};
-    case 'audits':return {v:'records'};
+    case 'audits':case 'locs':return {v:'records'};
+    case 'locItem':return {v:'locs'};
     case 'auditForm':case 'repAudit':return {v:'audits'};
     case 'repDaily':case 'repWeekly':case 'repSummary':case 'rep2S':return {v:'reports'};
     case 'settings':case 'emergency':return {v:'more'};
@@ -3307,6 +3408,7 @@ document.addEventListener('click',async function(e){
   if(await obsClick(t,e))return;
   if(await compClick(t))return;
   if(await extClick(t))return;
+  if(await locClick(t))return;
   if(t.dataset.zsc){readZs();S.form.draft.scores[+t.dataset.zsc]=+t.dataset.v;const y=window.scrollY;render();requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,y);});});return;}
   if(t.dataset.zsweek){const n=+t.dataset.zsweek;if(n){const w=addDays(S.zsWeek||weekStart(),n);S.zsWeek=w>weekStart()?weekStart():w;render();}return;}
   if(t.dataset.act==='pickcam')return pickFile({capture:true},function(fs){onCapFile(fs[0]);});
@@ -3421,7 +3523,7 @@ async function toggleWalk(dept){
 
 /* ---------- boot ---------- */
 async function boot(){
-  try{const sp=new URLSearchParams(location.search);const q=sp.get('o');const fe=sp.get('fe');if(q)localStorage.setItem('sbc_open',q);if(fe)localStorage.setItem('sbc_open_fe',fe);if(q||fe)history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+  try{const sp=new URLSearchParams(location.search);const q=sp.get('o');const fe=sp.get('fe');const lc=sp.get('loc');if(q)localStorage.setItem('sbc_open',q);if(fe)localStorage.setItem('sbc_open_fe',fe);if(lc)localStorage.setItem('sbc_open_loc',locNorm(lc));if(q||fe||lc)history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
   try{if(localStorage.getItem('sbc_day')!==today()){localStorage.setItem('sbc_day',today());localStorage.removeItem('sbc_view');}}catch(e){}
   try{const sv=JSON.parse(localStorage.getItem('sbc_view')||'null');if(sv&&sv.v&&['recForm','capture','compItem','auditForm'].indexOf(sv.v)<0){S.view=sv.v;S.arg=sv.arg;}}catch(e){}
   if(S.view==='recView'&&!(S.arg&&S.arg.col&&REC[S.arg.col]))S.view='home';
@@ -3436,6 +3538,7 @@ async function boot(){
   if(!ok){S.needLogin=true;S.ready=true;render();return;}
   try{const op=localStorage.getItem('sbc_open');if(op){localStorage.removeItem('sbc_open');S.obsOrder=null;S.view='obsDetail';S.arg={id:op};}}catch(e){}
   try{const fe=localStorage.getItem('sbc_open_fe');if(fe){localStorage.removeItem('sbc_open_fe');S.feOpen=fe;}}catch(e){}
+  try{const lc=localStorage.getItem('sbc_open_loc');if(lc){localStorage.removeItem('sbc_open_loc');S.form=null;S.view='locItem';S.arg={id:lc};}}catch(e){}
   S.db=st.db;S.assets=st.assets;S.user=st.user;S.dl=st.dl;S.sample=null;
   try{const me=await S.user.me();S.uid=me.id;S.isOwner=me.isOwner;S.canEdit=me.canEdit;S.myName=me.name||'';}catch(e){}
   loadMyName();
