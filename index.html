@@ -681,7 +681,7 @@ const REC = {
     cols:[['date','Date',function(r){return fmtD(r.date);}],['name','Name'],['dept','Department'],['injury','Injury'],['outcome','After treatment',function(r){return faPill(r);}]]}
 };
 const RECORD_ORDER = ['trainings','drills','certs','ext','ppe','visitors','incidents','firstaid'];
-const COLS = ['obs','walks','zs','comp','tcal','audits','tasks','locs'].concat(Object.keys(REC));
+const COLS = ['obs','walks','zs','comp','tcal','audits','tasks','locs','areas'].concat(Object.keys(REC));
 const ZS_CRIT = [
   ['Sort','No unwanted items, tools or material in the zone'],
   ['Sort','Scrap and rejects kept only in the marked bin'],
@@ -846,7 +846,7 @@ setInterval(flushQueue,30000);
 /* ---------- rendering ---------- */
 let raf=0;
 function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(paint);}
-function softRender(){if(S.form&&S.form.kind==='loc'&&!S.form.touched){render();return;}if(S.form||S.tkEdit||(S.dirtyView&&S.dirtyView===S.view)){S.pending=true;return;}render();}
+function softRender(){if(S.form&&(S.form.kind==='loc'||S.form.kind==='area')&&!S.form.touched){render();return;}if(S.form||S.tkEdit||(S.dirtyView&&S.dirtyView===S.view)){S.pending=true;return;}render();}
 function paint(){
   const app=document.getElementById('app');
   const r=myRole().role;
@@ -860,7 +860,7 @@ function paint(){
   if(v==='settings')wireSettings();
 }
 function navItem(v,label,icon,cur){return '<button type="button" class="nav" data-go="'+v+'"'+(cur?' aria-current="page"':'')+'>'+ic(icon)+h(label)+'</button>';}
-function section(){const v=S.view;if(v==='obs'||v==='obsDetail')return 'obs';if(v==='permits'||(S.arg&&S.arg.col==='permits'))return 'permits';if(v.indexOf('rep')===0||v==='reports')return 'reports';if(v==='records'||v==='recList'||v==='recView'||v==='recForm'||v==='zs'||v==='zsForm'||v==='comp'||v==='compItem'||v==='tcal'||v==='ppeLog'||v==='audits'||v==='auditForm'||v==='locs'||v==='locItem')return 'records';return v;}
+function section(){const v=S.view;if(v==='obs'||v==='obsDetail')return 'obs';if(v==='permits'||(S.arg&&S.arg.col==='permits'))return 'permits';if(v.indexOf('rep')===0||v==='reports')return 'reports';if(v==='records'||v==='recList'||v==='recView'||v==='recForm'||v==='zs'||v==='zsForm'||v==='comp'||v==='compItem'||v==='tcal'||v==='ppeLog'||v==='audits'||v==='auditForm'||v==='locs'||v==='locItem'||v==='areas'||v==='areaItem')return 'records';return v;}
 function side(){
   const s=section();let x='<nav class="side" aria-label="Main menu"><div class="brandblock"><b>'+h(S.settings.company)+'</b><span>OHSE · Safety Tracker</span></div>';
   x+=navItem('home','Home','home',s==='home');
@@ -941,6 +941,8 @@ function viewHtml(v){
     case 'tasks':return vTasks();
     case 'locs':return vLocs();
     case 'locItem':return vLocItem();
+    case 'areas':return vAreas();
+    case 'areaItem':return vAreaItem();
     case 'settings':return vSettings();
     case 'more':return vMore();
   }
@@ -2378,7 +2380,61 @@ async function locClick(t){
   }
   return false;
 }
-document.addEventListener('input',function(e){if(S.form&&S.form.kind==='loc'&&e.target.closest&&e.target.closest('#locform'))S.form.touched=true;});
+document.addEventListener('input',function(e){if(S.form&&(S.form.kind==='loc'||S.form.kind==='area')&&e.target.closest&&e.target.closest('#locform'))S.form.touched=true;});
+
+/* ---------- AREA PHOTOS (02-12-2026): 3 photos per plant area (wide / medium / eye-level) ----------
+   Same photos serve video background plates, the LOC round and the director infra video. Collection 'areas', doc id = area key. */
+const AREAS=[["BG1","Main gate (outside + inside)"],["BG2","Factory walkway entrance"],["BG3","Machine shop entrance"],["BG4","LPDC area"],["BG5","GDC area"],["BG6","PDC furnace (safe distance)"],["BG7","PDC area EL-17"],["BG8","Fettling area"],["BG9","Second casting line"],["BG10","Security cabin (counter + register)"],["BG11","HR room (counter / desk)"],["BG12","Safety induction room"],["NEW-WALK","Walkway inside shed (straight + junction)"],["NEW-FIRE","Fire extinguisher point + exit sign"],["NEW-ASSY","Assembly point (outside)"],["NEW-PPE","PPE issue / PPE board area"],["NEW-CHEM","Chemical / oil storage area"],["NEW-SCRAP","Scrap / finished goods + forklift route"]];
+const AREA_SHOTS=[["wide","Wide – whole area"],["medium","Medium – where a person would stand"],["eye","Eye-level – looking ahead"]];
+function areaDoc(k){return (S.data.areas||[]).find(function(r){return r.id===k;});}
+function areaCount(k){const d=areaDoc(k);return d?AREA_SHOTS.filter(function(s){return d[s[0]];}).length:0;}
+function vAreas(){
+  const done=AREAS.filter(function(a){return areaCount(a[0])===3;}).length;
+  let x=head('Area photos','3 photos per place: wide, medium, eye-level');
+  x+='<div class="content">'+banners()+'<div class="banner info">Phone SIDEWAYS, chest height, straight. Daylight, area clean, yellow lines visible. No faces, no documents. Do not zoom.</div>';
+  x+='<section class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="tile" style="cursor:default"><div class="l">Places</div><div class="n">'+AREAS.length+'</div></div><div class="tile'+(done<AREAS.length?' warn':'')+'" style="cursor:default"><div class="l">All 3 photos done</div><div class="n">'+done+'</div></div></section>';
+  x+='<div class="loclist">'+AREAS.map(function(a){const d=areaDoc(a[0])||{};const n=areaCount(a[0]);const p=d.wide||d.medium||d.eye;
+    return '<button type="button" class="locrow" data-act="areaopen" data-id="'+h(a[0])+'"><span class="locth">'+(p?'<img src="'+photoUrl(p)+'" alt="">':ic('cam',22))+'</span><span class="loctx"><b>'+h(a[0])+'</b><span>'+h(a[1])+'</span></span>'+(n===3?'<span class="pill ok">3 / 3</span>':n?'<span class="pill warn">'+n+' / 3</span>':'<span class="pill plain">0 / 3</span>')+'</button>';}).join('')+'</div>';
+  return x+'</div>';
+}
+function areaFormFor(k){const d=areaDoc(k)||{};return {kind:'area',id:k,touched:false,draft:{wide:d.wide||'',medium:d.medium||'',eye:d.eye||'',note:d.note||''}};}
+function vAreaItem(){
+  const k=S.arg&&S.arg.id;const a=AREAS.find(function(x){return x[0]===k;});if(!a)return vAreas();
+  if(!S.form||S.form.kind!=='area'||S.form.id!==k||!S.form.touched)S.form=areaFormFor(k);
+  const d=S.form.draft,saved=areaDoc(k);
+  let x=head(k+' · '+a[1],saved?'Saved '+fmtD(saved.date||'')+(saved.byName?' · '+saved.byName:''):'No photos yet');
+  x+='<div class="content" id="locform" style="max-width:640px">'+banners()+'<div class="panel"><div class="body" style="display:flex;flex-direction:column;gap:16px">';
+  x+='<small style="color:var(--muted)">Phone SIDEWAYS, chest height, straight. No faces, no documents. Do not zoom.</small>';
+  AREA_SHOTS.forEach(function(s){const pid=d[s[0]];
+    x+='<div class="field"><label>'+h(s[1])+'</label>'+(pid?'<div class="locphotos"><span class="p" style="width:240px;height:135px"><img src="'+photoUrl(pid)+'" alt="'+h(s[1])+'"><button type="button" class="x" data-act="arearm" data-s="'+s[0]+'" aria-label="Remove">×</button></span></div>':'')+'<div class="btnrow"><button type="button" class="btn'+(pid?'':' primary')+'" data-act="areacam" data-s="'+s[0]+'">'+ic('cam',18)+(pid?'Retake':'Take photo')+'</button><button type="button" class="btn ghost" data-act="areagal" data-s="'+s[0]+'">Gallery</button></div></div>';});
+  x+='<div class="field"><label for="area_note">Note (optional)</label><input class="in" id="area_note" value="'+h(d.note)+'" placeholder="e.g. Taken from pillar C2 facing the furnace"></div>';
+  x+='<button type="button" class="btn primary" style="min-height:54px;font-size:17px" data-act="areasave">Save</button><small style="color:var(--muted)">No signal? Save anyway – sent to Google Drive later.</small>';
+  return x+'</div></div><button type="button" class="btn ghost" data-act="arealist">All places</button></div>';
+}
+function readArea(){if(S.form&&S.form.kind==='area'){const el=document.getElementById('area_note');if(el)S.form.draft.note=el.value;}}
+async function areaAddPhoto(file,slot){
+  if(!file||!S.form||S.form.kind!=='area')return;readArea();S.form.touched=true;
+  try{const b=await compress(file);S.form.draft[slot]=await uploadPhoto(b);}catch(e){toast('The photo could not be added. Try again.');}
+  render();
+}
+async function areaSave(){
+  if(!S.form||S.form.kind!=='area')return;readArea();const k=S.form.id,d=S.form.draft;const a=AREAS.find(function(x){return x[0]===k;});
+  const old=areaDoc(k)||{};
+  const body=Object.assign({},stripId(old),{area:k,label:a?a[1]:k,wide:d.wide,medium:d.medium,eye:d.eye,note:(d.note||'').trim(),date:today(),updatedAt:new Date().toISOString(),by:S.uid||''});
+  try{await writeDoc('areas',k,body);S.form=null;toast(k+' saved – '+AREA_SHOTS.filter(function(s){return body[s[0]];}).length+' of 3 photos.');go('areas');}catch(e){toast('Could not save. Try again.');}
+}
+async function areaClick(t){
+  const a=t.dataset.act;if(!a||a.indexOf('area')!==0)return false;
+  switch(a){
+    case 'areaopen':S.form=null;go('areaItem',{id:t.dataset.id});return true;
+    case 'arealist':S.form=null;go('areas');return true;
+    case 'areacam':{readArea();const s=t.dataset.s;pickFile({capture:true},function(fs){areaAddPhoto(fs[0],s);});return true;}
+    case 'areagal':{readArea();const s=t.dataset.s;pickFile({},function(fs){areaAddPhoto(fs[0],s);});return true;}
+    case 'arearm':readArea();S.form.touched=true;S.form.draft[t.dataset.s]='';render();return true;
+    case 'areasave':areaSave();return true;
+  }
+  return false;
+}
 
 /* ---------- PPE stock: sizes, receive / issue moves, issue log ---------- */
 function ppeSizes(r){return String(r.sizes||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
@@ -2572,7 +2628,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.ge
 function vRecords(){
   let x=head('Records','Everything kept for audits, filed by date and unit','<span class="desk-only">'+deskUnit()+'</span>');
   const zw=zsWeekAvg(S.unit,weekStart());
-  x+='<div class="content">'+banners()+'<button type="button" class="ctile" data-go="comp"><span class="ic">'+ic('certs')+'</span><span class="t"><b>Statutory compliance</b><small>Licences, third-party certificates, registers and records · '+(function(){const c=compSummary();return c.done+' of '+c.tot+' complete'+(c.exp?' · '+c.exp+' expired':'')+(c.due?' · '+c.due+' due soon':'');})()+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="tcal"><span class="ic">'+ic('trainings')+'</span><span class="t"><b>Training calendar 2026 – 27</b><small>November to October · induction first, then job-specific'+(tcalThisMonth().length?' · '+tcalThisMonth().length+' due this month':'')+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="locs"><span class="ic">'+ic('ext')+'</span><span class="t"><b>Extinguisher locations (LOC round)</b><small>Scan a LOC sticker or pick a place · '+(function(){const a=locAll();const d=a.filter(function(l){return locState(l.id)==='done';}).length;return d+' of '+a.length+' done';})()+'</small></span>'+ic('chev',18)+'</button><div class="morelist"><button type="button" class="mtile" data-go="audits"><span class="ic">'+ic('audit')+'</span><b>Safety audits & inspections</b><small>Electrical · Machinery (monthly) · LPDC ·'+list('audits').length+'</small></button><button type="button" class="mtile" data-go="zs"><span class="ic">'+ic('records')+'</span><b>2S zone score</b><small>Weekly · '+(zw==null?'not scored yet':zw+'% this week')+'</small></button>'+RECORD_ORDER.map(function(c){const n=list(c).length;return '<button type="button" class="mtile" data-go="recList" data-col="'+c+'"><span class="ic">'+ic(REC[c].icon)+'</span><b>'+h(REC[c].label)+'</b><small>'+h(REC[c].sub)+' · '+n+'</small></button>';}).join('')+'</div></div>';
+  x+='<div class="content">'+banners()+'<button type="button" class="ctile" data-go="comp"><span class="ic">'+ic('certs')+'</span><span class="t"><b>Statutory compliance</b><small>Licences, third-party certificates, registers and records · '+(function(){const c=compSummary();return c.done+' of '+c.tot+' complete'+(c.exp?' · '+c.exp+' expired':'')+(c.due?' · '+c.due+' due soon':'');})()+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="tcal"><span class="ic">'+ic('trainings')+'</span><span class="t"><b>Training calendar 2026 – 27</b><small>November to October · induction first, then job-specific'+(tcalThisMonth().length?' · '+tcalThisMonth().length+' due this month':'')+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="locs"><span class="ic">'+ic('ext')+'</span><span class="t"><b>Extinguisher locations (LOC round)</b><small>Scan a LOC sticker or pick a place · '+(function(){const a=locAll();const d=a.filter(function(l){return locState(l.id)==='done';}).length;return d+' of '+a.length+' done';})()+'</small></span>'+ic('chev',18)+'</button><button type="button" class="ctile" data-go="areas"><span class="ic">'+ic('cam')+'</span><span class="t"><b>Area photos</b><small>3 photos per place (wide / medium / eye-level) · '+AREAS.filter(function(a){return areaCount(a[0])===3;}).length+' of '+AREAS.length+' places done</small></span>'+ic('chev',18)+'</button><div class="morelist"><button type="button" class="mtile" data-go="audits"><span class="ic">'+ic('audit')+'</span><b>Safety audits & inspections</b><small>Electrical · Machinery (monthly) · LPDC ·'+list('audits').length+'</small></button><button type="button" class="mtile" data-go="zs"><span class="ic">'+ic('records')+'</span><b>2S zone score</b><small>Weekly · '+(zw==null?'not scored yet':zw+'% this week')+'</small></button>'+RECORD_ORDER.map(function(c){const n=list(c).length;return '<button type="button" class="mtile" data-go="recList" data-col="'+c+'"><span class="ic">'+ic(REC[c].icon)+'</span><b>'+h(REC[c].label)+'</b><small>'+h(REC[c].sub)+' · '+n+'</small></button>';}).join('')+'</div></div>';
   return x;
 }
 function txtOf(s){return String(s==null?'':s).replace(/<[^>]*>/g,'').trim();}
@@ -3363,8 +3419,9 @@ function parentOf(v,arg){
     case 'comp':case 'tcal':case 'zs':return {v:'records'};
     case 'ppeLog':return {v:'recList',arg:{col:'ppe'}};
     case 'zsForm':return {v:'zs'};
-    case 'audits':case 'locs':return {v:'records'};
+    case 'audits':case 'locs':case 'areas':return {v:'records'};
     case 'locItem':return {v:'locs'};
+    case 'areaItem':return {v:'areas'};
     case 'auditForm':case 'repAudit':return {v:'audits'};
     case 'repDaily':case 'repWeekly':case 'repSummary':case 'rep2S':return {v:'reports'};
     case 'settings':case 'emergency':return {v:'more'};
@@ -3409,6 +3466,7 @@ document.addEventListener('click',async function(e){
   if(await compClick(t))return;
   if(await extClick(t))return;
   if(await locClick(t))return;
+  if(await areaClick(t))return;
   if(t.dataset.zsc){readZs();S.form.draft.scores[+t.dataset.zsc]=+t.dataset.v;const y=window.scrollY;render();requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,y);});});return;}
   if(t.dataset.zsweek){const n=+t.dataset.zsweek;if(n){const w=addDays(S.zsWeek||weekStart(),n);S.zsWeek=w>weekStart()?weekStart():w;render();}return;}
   if(t.dataset.act==='pickcam')return pickFile({capture:true},function(fs){onCapFile(fs[0]);});
